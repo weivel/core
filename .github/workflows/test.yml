@@ -27,3 +27,9 @@ jobs:
         "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined"
       cmake_build: '--build build --config Debug'
       cmake_test: 'ctest --test-dir build --output-on-failure -C Debug'
+
+  promote:
+    needs: [test, sanitizers]
+    uses: intisy/workflows/.github/workflows/promote.yml@main
+    permissions:
+      contents: write
