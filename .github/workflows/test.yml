@@ -7,7 +7,7 @@ permissions:
 
 jobs:
   test:
-    uses: intisy/workflows/.github/workflows/test.yml@main
+    uses: naula/workflows/.github/workflows/test.yml@main
     with:
       toolchains: cmake
       runners: '["ubuntu-latest","windows-latest","macos-latest"]'
@@ -16,7 +16,7 @@ jobs:
       cmake_test: 'ctest --test-dir build --output-on-failure -C Debug'
 
   sanitizers:
-    uses: intisy/workflows/.github/workflows/test.yml@main
+    uses: naula/workflows/.github/workflows/test.yml@main
     with:
       toolchains: cmake
       runners: '["ubuntu-latest"]'
