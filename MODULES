@@ -6,6 +6,6 @@ host
 standard optional
 conformance
 benchmarks
-program optional
+program
 bundle optional
 testing optional
