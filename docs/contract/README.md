@@ -9,6 +9,6 @@ The contract a language implementation follows. A language implementation wraps 
 - [standard.md](standard.md) - `standard` (optional): the language's access to the standard's defaults
 - [conformance.md](conformance.md) - `conformance`: the driver for the layer suite
 - [benchmarks.md](benchmarks.md) - `benchmarks`: the language's half of the platform's benchmarks and the gates it holds
-- [program.md](program.md) - `program` (optional): a host program that runs any C library serving the standard's `weivel.host`
+- [program.md](program.md) - `program`: a host program that runs any C library serving the standard's `weivel.host`
 - [bundle.md](bundle.md) - `bundle` (optional): the packer of plugin entries and the host program, for bundled source
 - [testing.md](testing.md) - `testing` (optional): helpers for the tests of a program that hosts plugins
