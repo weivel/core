@@ -9,6 +9,7 @@ jobs:
   test:
     uses: naula/workflows/.github/workflows/test.yml@main
     with:
+      naula_ref: 93491b06791c361ff768f234658f532dec3922da
       toolchains: cmake
       runners: '["ubuntu-latest","windows-latest","macos-latest"]'
       cmake_configure: '-S . -B build'
@@ -18,6 +19,7 @@ jobs:
   sanitizers:
     uses: naula/workflows/.github/workflows/test.yml@main
     with:
+      naula_ref: 93491b06791c361ff768f234658f532dec3922da
       toolchains: cmake
       runners: '["ubuntu-latest"]'
       cmake_configure: >-
