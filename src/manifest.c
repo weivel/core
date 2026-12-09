@@ -279,7 +279,9 @@ static bool check_shape(const weivel_manifest *manifest, weivel_manifest_problem
            check_strings(&check, &manifest->capabilities.provides, "the capabilities it provides") &&
            check_strings(&check, &manifest->capabilities.consumes, "the capabilities it consumes") &&
            check_offers(&check, &manifest->services.provides) && check_wants(&check, &manifest->services.consumes) &&
-           check_strings(&check, &manifest->permissions, "permissions");
+           check_strings(&check, &manifest->permissions, "permissions") &&
+           check_strings(&check, &manifest->events.publishes, "the events it publishes") &&
+           check_strings(&check, &manifest->events.subscribes, "the events it subscribes to");
 }
 
 /** Lays out one allocation; with no `base` it only measures, so the same walk sizes the block and then fills it. */
@@ -408,6 +410,8 @@ static weivel_manifest keep_manifest(arena *block, const weivel_manifest *source
     kept.services.consumes = keep_wants(block, &source->services.consumes);
     kept.permissions = keep_strings(block, &source->permissions);
     kept.identity = source->identity == NULL ? kept.import_name : keep_text(block, source->identity);
+    kept.events.publishes = keep_strings(block, &source->events.publishes);
+    kept.events.subscribes = keep_strings(block, &source->events.subscribes);
     return kept;
 }
 
