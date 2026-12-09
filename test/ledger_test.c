@@ -4,7 +4,7 @@
 #include "memory.h"
 #include "registry_support.h"
 
-/** A plugin as the ledger tests need one: services, capabilities and permissions, each list NULL-terminated. */
+/** A plugin as the ledger tests need one: services, capabilities, permissions and events, each NULL-terminated. */
 typedef struct ledger_spec {
     const char *import_name;
     const char *identity;
@@ -13,6 +13,8 @@ typedef struct ledger_spec {
     const char *capabilities_provided[4];
     const char *capabilities_consumed[4];
     const char *permissions[4];
+    const char *publishes[4];
+    const char *subscribes[4];
 } ledger_spec;
 
 static weivel_handle register_ledger_spec(weivel_core *core, const ledger_spec *spec) {
@@ -44,6 +46,10 @@ static weivel_handle register_ledger_spec(weivel_core *core, const ledger_spec *
     manifest.capabilities.consumes.count = count_of(spec->capabilities_consumed, 4);
     manifest.permissions.items = spec->permissions;
     manifest.permissions.count = count_of(spec->permissions, 4);
+    manifest.events.publishes.items = spec->publishes;
+    manifest.events.publishes.count = count_of(spec->publishes, 4);
+    manifest.events.subscribes.items = spec->subscribes;
+    manifest.events.subscribes.count = count_of(spec->subscribes, 4);
     weivel_handle plugin = 0;
     CHECK(weivel_register_manifest(core, &manifest, &plugin, NULL) == WEIVEL_STATUS_OK);
     return plugin;
@@ -95,7 +101,8 @@ static weivel_ledger_snapshot snapshot_of(weivel_core *core) {
 static void lists_each_plugin_in_registration_order_with_what_it_declared(void) {
     weivel_core *core = plain_core();
     ledger_spec screens = {.import_name = "screens", .identity = "forge:screens",
-                           .capabilities_provided = {"screen", "panel"}, .permissions = {"network", "disk"}};
+                           .capabilities_provided = {"screen", "panel"}, .permissions = {"network", "disk"},
+                           .publishes = {"screens.opened"}, .subscribes = {"forebay.notice", "screens.closed"}};
     ledger_spec notes = {.import_name = "notes"};
     weivel_handle first = register_ledger_spec(core, &screens);
     weivel_handle second = register_ledger_spec(core, &notes);
@@ -116,6 +123,10 @@ static void lists_each_plugin_in_registration_order_with_what_it_declared(void) 
         const char *const permissions[] = {"network", "disk", NULL};
         check_strings(&row->capabilities_declared, declared, "capabilities declared");
         check_strings(&row->permissions, permissions, "permissions");
+        const char *const publishes[] = {"screens.opened", NULL};
+        const char *const subscribes[] = {"forebay.notice", "screens.closed", NULL};
+        check_strings(&row->events.publishes, publishes, "events published");
+        check_strings(&row->events.subscribes, subscribes, "events subscribed");
         check_strings(&row->services_provided, none, "services provided");
         check_strings(&row->capabilities_provided, none, "capabilities provided");
         check_strings(&row->services_consumed, none, "services consumed");
@@ -123,6 +134,8 @@ static void lists_each_plugin_in_registration_order_with_what_it_declared(void) 
         const weivel_ledger_row *other = row_at(&snapshot, 1);
         CHECK(other->plugin == second);
         check_text(other->identity, "notes", "identity defaults to the import name");
+        check_strings(&other->events.publishes, none, "no events published");
+        check_strings(&other->events.subscribes, none, "no events subscribed");
     }
     CHECK(weivel_ledger_snapshot_release(&snapshot) == WEIVEL_STATUS_OK);
     CHECK(snapshot.storage == NULL && snapshot.rows == NULL && snapshot.row_count == 0);

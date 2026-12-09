@@ -146,6 +146,9 @@ static void print_manifest_layouts(void) {
     FIELD(weivel_service_declarations, provides);
     FIELD(weivel_service_declarations, consumes);
     SIZE(weivel_service_declarations);
+    FIELD(weivel_event_declarations, publishes);
+    FIELD(weivel_event_declarations, subscribes);
+    SIZE(weivel_event_declarations);
     FIELD(weivel_manifest, size);
     FIELD(weivel_manifest, import_name);
     FIELD(weivel_manifest, api);
@@ -155,6 +158,7 @@ static void print_manifest_layouts(void) {
     FIELD(weivel_manifest, services);
     FIELD(weivel_manifest, permissions);
     FIELD(weivel_manifest, identity);
+    FIELD(weivel_manifest, events);
     SIZE(weivel_manifest);
 }
 
@@ -266,6 +270,7 @@ static void print_answer_layouts(void) {
     FIELD(weivel_ledger_row, capabilities_consumed);
     FIELD(weivel_ledger_row, subject);
     FIELD(weivel_ledger_row, has_fix);
+    FIELD(weivel_ledger_row, events);
     SIZE(weivel_ledger_row);
     FIELD(weivel_declaration_refusal, size);
     FIELD(weivel_declaration_refusal, kind);
