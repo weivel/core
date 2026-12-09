@@ -102,7 +102,7 @@ static void lists_each_plugin_in_registration_order_with_what_it_declared(void) 
     weivel_core *core = plain_core();
     ledger_spec screens = {.import_name = "screens", .identity = "forge:screens",
                            .capabilities_provided = {"screen", "panel"}, .permissions = {"network", "disk"},
-                           .publishes = {"screens.opened"}, .subscribes = {"forebay.notice", "screens.closed"}};
+                           .publishes = {"screens.opened"}, .subscribes = {"notes.saved", "screens.closed"}};
     ledger_spec notes = {.import_name = "notes"};
     weivel_handle first = register_ledger_spec(core, &screens);
     weivel_handle second = register_ledger_spec(core, &notes);
@@ -124,7 +124,7 @@ static void lists_each_plugin_in_registration_order_with_what_it_declared(void) 
         check_strings(&row->capabilities_declared, declared, "capabilities declared");
         check_strings(&row->permissions, permissions, "permissions");
         const char *const publishes[] = {"screens.opened", NULL};
-        const char *const subscribes[] = {"forebay.notice", "screens.closed", NULL};
+        const char *const subscribes[] = {"notes.saved", "screens.closed", NULL};
         check_strings(&row->events.publishes, publishes, "events published");
         check_strings(&row->events.subscribes, subscribes, "events subscribed");
         check_strings(&row->services_provided, none, "services provided");
