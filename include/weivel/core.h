@@ -521,6 +521,15 @@ typedef struct weivel_service_declarations {
 } weivel_service_declarations;
 
 /**
+ * The topics of the events a plugin publishes and those it subscribes to, as opaque texts, none listed twice in
+ * either. What a topic looks like, and which topics are reserved, is the standard's business, not the core's.
+ */
+typedef struct weivel_event_declarations {
+    weivel_strings publishes;
+    weivel_strings subscribes;
+} weivel_event_declarations;
+
+/**
  * A plugin's manifest, as a value the caller builds; the core parses no file. Every string is opaque to the core
  * and read only during the call the manifest is passed to: a call that keeps it copies it first.
  *
@@ -549,6 +558,8 @@ typedef struct weivel_manifest {
      * the registration. Appended after `permissions`.
      */
     const char *identity;
+    /** The events the plugin publishes and subscribes to; none when absent. Appended after `identity`. */
+    weivel_event_declarations events;
 } weivel_manifest;
 
 /** Which way a constraint bounds the attribute it is compared against. */
@@ -1397,7 +1408,8 @@ typedef enum weivel_plugin_status {
  * it keeps them, so a stopped plugin's row still says what it did. Each list holds an id once, in the order the
  * relationship was first made, and is never shortened when the relationship ends.
  *
- * - `capabilities_declared`: the capabilities its manifest provides; `permissions`: those its manifest asks for.
+ * - `capabilities_declared`: the capabilities its manifest provides; `permissions`: those its manifest asks for;
+ *   `events`, appended after `has_fix`: the topics its manifest publishes and subscribes to.
  * - `services_provided`: each service id it registered; `capabilities_provided`: each capability it provided,
  *   verified or not.
  * - `services_consumed`: each service id it asked for by a get, a want or a watch its reach allowed, answered or
@@ -1439,6 +1451,8 @@ typedef struct weivel_ledger_row {
     const char *subject;
     /** 1 when `refusal.fix` is non-empty, else 0. Appended after `subject`. */
     uint32_t has_fix;
+    /** The events its manifest publishes and subscribes to. Appended after `has_fix`. */
+    weivel_event_declarations events;
 } weivel_ledger_row;
 
 /**

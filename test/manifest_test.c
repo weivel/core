@@ -24,9 +24,9 @@ static weivel_number number_of(const char *name, double value) {
 
 /** Every buffer the caller's manifest points into, so the test can wreck and free each after registering. */
 typedef struct callers_buffers {
-    char *texts[16];
+    char *texts[24];
     uint32_t text_count;
-    const char **lists[4];
+    const char **lists[6];
     weivel_number numbers[2];
     weivel_service_offer offers[1];
     weivel_service_want wants[2];
@@ -58,6 +58,8 @@ static weivel_manifest full_manifest(callers_buffers *buffers) {
     manifest.capabilities.provides = list(buffers, 1, "media.decode", "media.encode");
     manifest.capabilities.consumes = list(buffers, 2, "storage.object", "storage.cache");
     manifest.permissions = list(buffers, 3, "network", "camera");
+    manifest.events.publishes = list(buffers, 4, "media.ready", "media.failed");
+    manifest.events.subscribes = list(buffers, 5, "storage.changed", "storage.full");
 
     buffers->numbers[0] = number_of(text(buffers, "maxReplicas"), 3);
     buffers->numbers[1] = number_of(text(buffers, "minReplicas"), 2);
@@ -85,7 +87,7 @@ static void wreck_and_free(callers_buffers *buffers, weivel_manifest *manifest) 
     for (uint32_t index = 0; index < buffers->text_count; index++) {
         memset(buffers->texts[index], 'x', strlen(buffers->texts[index]));
     }
-    for (uint32_t index = 0; index < 4; index++) {
+    for (uint32_t index = 0; index < 6; index++) {
         buffers->lists[index][0] = "wrecked";
     }
     memset(buffers->numbers, 0xee, sizeof buffers->numbers);
@@ -95,7 +97,7 @@ static void wreck_and_free(callers_buffers *buffers, weivel_manifest *manifest) 
     for (uint32_t index = 0; index < buffers->text_count; index++) {
         free(buffers->texts[index]);
     }
-    for (uint32_t index = 0; index < 4; index++) {
+    for (uint32_t index = 0; index < 6; index++) {
         free((void *)buffers->lists[index]);
     }
 }
@@ -127,6 +129,8 @@ static void a_registered_manifest_is_a_copy_the_caller_may_free(void) {
         check_strings(&kept->capabilities.provides, "media.decode", "media.encode", "capabilities.provides");
         check_strings(&kept->capabilities.consumes, "storage.object", "storage.cache", "capabilities.consumes");
         check_strings(&kept->permissions, "network", "camera", "permissions");
+        check_strings(&kept->events.publishes, "media.ready", "media.failed", "events.publishes");
+        check_strings(&kept->events.subscribes, "storage.changed", "storage.full", "events.subscribes");
         CHECK(kept->services.provides.count == 1);
         const weivel_service_offer *offer = &kept->services.provides.items[0];
         check_text(offer->id, "media:transcode", "offer id");
@@ -218,6 +222,25 @@ static void a_manifest_built_against_the_first_shape_still_loads(void) {
         CHECK(second->degradable == WEIVEL_CHOICE_YES);
         CHECK(second->constraints.count == 0);
         CHECK(kept->services.consumes.items[0].optional == WEIVEL_CHOICE_NO);
+    }
+    weivel_core_destroy(core);
+}
+
+static void a_manifest_ending_at_identity_declares_no_events(void) {
+    weivel_core *core = create_core();
+    weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
+    memset(&manifest.events, 0xee, sizeof manifest.events);
+    manifest.size = (uint32_t)offsetof(weivel_manifest, events);
+    manifest.import_name = "identity-era";
+
+    weivel_handle handle = 0;
+    CHECK(weivel_register_manifest(core, &manifest, &handle, NULL) == WEIVEL_STATUS_OK);
+    const weivel_manifest *kept = registered(core, handle);
+    if (kept != NULL) {
+        CHECK(kept->events.publishes.count == 0);
+        CHECK(kept->events.publishes.items == NULL);
+        CHECK(kept->events.subscribes.count == 0);
+        CHECK(kept->events.subscribes.items == NULL);
     }
     weivel_core_destroy(core);
 }
@@ -321,6 +344,21 @@ static void a_null_in_a_list_is_refused(void) {
                         "list the entries of permissions, or declare none");
 
     manifest = named("holey");
+    manifest.events.publishes.count = 2;
+    check_shape_refused(&manifest,
+                        "the manifest of \"holey\" declares 2 entries in the events it publishes but gives none",
+                        "list the entries of the events it publishes, or declare none");
+
+    const char *const topic_holes[] = {"storage.changed", NULL};
+    manifest = named("holey");
+    manifest.events.subscribes.items = topic_holes;
+    manifest.events.subscribes.count = 2;
+    check_shape_refused(&manifest,
+                        "the manifest of \"holey\" has an entry with no value in the events it subscribes to "
+                        "(entry 2)",
+                        "give entry 2 of the events it subscribes to a value, or remove it");
+
+    manifest = named("holey");
     manifest.services.consumes.count = 1;
     check_shape_refused(&manifest,
                         "the manifest of \"holey\" declares 1 entry in the services it consumes but gives none",
@@ -367,6 +405,21 @@ static void an_id_listed_twice_is_refused(void) {
     check_shape_refused(&manifest,
                         "the manifest of \"doubled\" lists \"media.decode\" twice in the capabilities it provides",
                         "list \"media.decode\" once in the capabilities it provides");
+
+    const char *const topics_twice[] = {"media.ready", "media.ready"};
+    manifest = named("doubled");
+    manifest.events.publishes.items = topics_twice;
+    manifest.events.publishes.count = 2;
+    check_shape_refused(&manifest,
+                        "the manifest of \"doubled\" lists \"media.ready\" twice in the events it publishes",
+                        "list \"media.ready\" once in the events it publishes");
+
+    manifest = named("doubled");
+    manifest.events.subscribes.items = topics_twice;
+    manifest.events.subscribes.count = 2;
+    check_shape_refused(&manifest,
+                        "the manifest of \"doubled\" lists \"media.ready\" twice in the events it subscribes to",
+                        "list \"media.ready\" once in the events it subscribes to");
 
     weivel_service_want wants[2] = {WEIVEL_INIT(weivel_service_want), WEIVEL_INIT(weivel_service_want)};
     wants[0].id = "storage:object";
@@ -499,6 +552,7 @@ int main(void) {
     a_registered_manifest_is_a_copy_the_caller_may_free();
     an_absent_choice_takes_the_models_default();
     a_manifest_built_against_the_first_shape_still_loads();
+    a_manifest_ending_at_identity_declares_no_events();
     a_manifest_from_a_newer_caller_is_read_up_to_what_the_core_knows();
     a_manifest_without_an_import_name_is_refused();
     a_null_in_a_list_is_refused();

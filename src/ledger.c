@@ -241,6 +241,10 @@ static void put_row(weivel_layout *layout, const weivel_plugin *plugin, weivel_l
     row->capabilities_provided = put_ids(layout, &plugin->capabilities_provided);
     row->services_consumed = put_ids(layout, &plugin->services_consumed);
     row->capabilities_consumed = put_ids(layout, &plugin->capabilities_consumed);
+    row->events.publishes =
+        put_strings(layout, manifest->events.publishes.items, manifest->events.publishes.count);
+    row->events.subscribes =
+        put_strings(layout, manifest->events.subscribes.items, manifest->events.subscribes.count);
 }
 
 /** Starts the writing pass: arrays from the start of `base`, texts after every array the measuring pass counted. */
