@@ -9,7 +9,6 @@ jobs:
   drift:
     uses: naula/workflows/.github/workflows/drift.yml@main
     with:
-      naula_ref: 712f4fa834b00e2d3d6119213e25d7ecf3e85a12
       kit: '{"id": "git:8f2dedf283e6b152c703cce2dff8e6bb30f589ba", "at": ["github:1426141679"], "commit": "709bb17946b52fd3d40fa75344ac2fcb6759a5e1"}'
       role: core
       checks: purity names core-gate core-sources benchmark vectors
