@@ -1,12 +1,15 @@
 {
-  "format": 2,
+  "format": 3,
   "name": "core",
   "description": "The weivel plugin engine in C: compatibility, activation order, the service and capability registry, waiting and revocation, and the ledger, behind a struct ABI that never calls out.",
   "topics": [
     "weivel"
   ],
-  "standard": {
-    "version": 3,
-    "oldest": 1
-  }
+  "standards": [
+    {
+      "name": "core",
+      "version": 3,
+      "oldest": 1
+    }
+  ]
 }
