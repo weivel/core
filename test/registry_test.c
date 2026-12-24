@@ -563,7 +563,7 @@ static void deadlines_come_due_in_order_whatever_is_withdrawn(void) {
 
 static void hands_back_the_payload_it_was_given(void) {
     weivel_core *core = core_knowing(NULL, 0);
-    plugin_spec spec = {"config-ledger", NULL, {NULL}, {NULL}, {NULL}};
+    plugin_spec spec = {"example-plugin", NULL, {NULL}, {NULL}, {NULL}};
     weivel_handle plugin = register_spec(core, &spec);
     static int manifest_object;
     uint64_t token = (uint64_t)(uintptr_t)&manifest_object;
