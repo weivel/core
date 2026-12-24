@@ -4,7 +4,7 @@ The implementation of the core: C11 files built into each of the three libraries
 - [activation.c](../../../src/activation.c) - the activation plan: ordering a set of plugins by what they provide and consume, its cycles, found iteratively so a long chain cannot exhaust the stack, and its refusals
 - [capabilities.c](../../../src/capabilities.c) - capabilities: providing an implementation, verifying an activation, listing and watching the verified implementations, and what a plugin loses when it stops
 - [capabilities.h](../../../src/capabilities.h) - the capability records, their provisions, holdings and watches, and the calls the rest of the core makes on them
-- [compatibility.c](../../../src/compatibility.c) - deciding on which axis, the application or the api, a host refuses a manifest
+- [compatibility.c](../../../src/compatibility.c) - deciding on which axis, the application or a contract, a manifest is refused, and what a supported plugin does without
 - [compatibility.h](../../../src/compatibility.h) - what a host is for compatibility, and the one decision on it
 - [constraints.c](../../../src/constraints.c) - constrained wants: the host's constraint vocabulary, the polls, the capacity questions put to the caller and the answers reported to them
 - [constraints.h](../../../src/constraints.h) - the constraint vocabulary and the calls that start, time out and answer a constrained want
@@ -26,6 +26,8 @@ The implementation of the core: C11 files built into each of the three libraries
 - [memory.h](../../../src/memory.h) - the one allocator every file uses, the C library's own outside the test build
 - [mutex.c](../../../src/mutex.c) - the non-recursive lock, on an SRW lock on Windows and a pthread mutex elsewhere
 - [mutex.h](../../../src/mutex.h) - the lock's calls
+- [others.c](../../../src/others.c) - what the other plugins of a run bring to one, leaving out each that is refused itself
+- [others.h](../../../src/others.h) - the two calls about a run's other plugins
 - [plugins.c](../../../src/plugins.c) - plugins: registering a manifest, opening, releasing, quarantining and forgetting, the payload, and what a late call of a plugin is answered
 - [plugins.h](../../../src/plugins.h) - the plugin record, its life states, its declarations and its reported refusals
 - [reach.c](../../../src/reach.c) - reach: whether a plugin may reach a service or capability id and from which provider, and the refusals of reach it reports once

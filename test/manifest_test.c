@@ -30,6 +30,7 @@ typedef struct callers_buffers {
     weivel_number numbers[2];
     weivel_service_offer offers[1];
     weivel_service_want wants[2];
+    weivel_contract contracts[1];
 } callers_buffers;
 
 static const char *text(callers_buffers *buffers, const char *value) {
@@ -52,7 +53,6 @@ static weivel_strings list(callers_buffers *buffers, uint32_t slot, const char *
 static weivel_manifest full_manifest(callers_buffers *buffers) {
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = text(buffers, "media-thing");
-    manifest.api = 3;
     manifest.entry = text(buffers, "dist/index");
     manifest.targets = list(buffers, 0, "studio", "canvas");
     manifest.capabilities.provides = list(buffers, 1, "media.decode", "media.encode");
@@ -80,6 +80,11 @@ static weivel_manifest full_manifest(callers_buffers *buffers) {
     manifest.services.provides.count = 1;
     manifest.services.consumes.items = buffers->wants;
     manifest.services.consumes.count = 2;
+    buffers->contracts[0] = (weivel_contract)WEIVEL_INIT(weivel_contract);
+    buffers->contracts[0].id = text(buffers, "media.decode");
+    buffers->contracts[0].revision = 4;
+    manifest.contracts.items = buffers->contracts;
+    manifest.contracts.count = 1;
     return manifest;
 }
 
@@ -93,6 +98,7 @@ static void wreck_and_free(callers_buffers *buffers, weivel_manifest *manifest) 
     memset(buffers->numbers, 0xee, sizeof buffers->numbers);
     memset(buffers->offers, 0xee, sizeof buffers->offers);
     memset(buffers->wants, 0xee, sizeof buffers->wants);
+    memset(buffers->contracts, 0xee, sizeof buffers->contracts);
     memset(manifest, 0xee, sizeof *manifest);
     for (uint32_t index = 0; index < buffers->text_count; index++) {
         free(buffers->texts[index]);
@@ -123,7 +129,6 @@ static void a_registered_manifest_is_a_copy_the_caller_may_free(void) {
     const weivel_manifest *kept = registered(core, handle);
     if (kept != NULL) {
         check_text(kept->import_name, "media-thing", "import_name");
-        CHECK(kept->api == 3);
         check_text(kept->entry, "dist/index", "entry");
         check_strings(&kept->targets, "studio", "canvas", "targets");
         check_strings(&kept->capabilities.provides, "media.decode", "media.encode", "capabilities.provides");
@@ -146,6 +151,9 @@ static void a_registered_manifest_is_a_copy_the_caller_may_free(void) {
         CHECK(want->constraints.count == 1);
         check_text(want->constraints.items[0].name, "minReplicas", "constraint name");
         CHECK(want->constraints.items[0].value == 2);
+        CHECK(kept->contracts.count == 1);
+        check_text(kept->contracts.items[0].id, "media.decode", "contract id");
+        CHECK(kept->contracts.items[0].revision == 4);
     }
     weivel_core_destroy(core);
 }
@@ -196,7 +204,6 @@ static void a_manifest_built_against_the_first_shape_still_loads(void) {
     memset(&manifest, 0xee, sizeof manifest);
     manifest.size = (uint32_t)offsetof(weivel_manifest, permissions);
     manifest.import_name = "older-thing";
-    manifest.api = 1;
     manifest.entry = NULL;
     manifest.targets.count = 0;
     manifest.capabilities.provides.count = 0;
@@ -307,7 +314,7 @@ static void check_shape_refused(const weivel_manifest *manifest, const char *det
     check_refusal_event(core, detail, fix);
 
     weivel_support answer = WEIVEL_INIT(weivel_support);
-    CHECK(weivel_supports(core, manifest, &answer, &pending) == WEIVEL_STATUS_OK);
+    CHECK(weivel_supports(core, manifest, NULL, &answer, &pending) == WEIVEL_STATUS_OK);
     CHECK(pending == 0);
     CHECK(answer.supported == 0);
     CHECK(answer.axis == WEIVEL_AXIS_NONE);
@@ -548,7 +555,29 @@ static void a_taken_import_name_is_refused_at_registration(void) {
     weivel_core_destroy(core);
 }
 
+static void a_contract_without_an_id_or_a_revision_or_named_twice_is_refused(void) {
+    weivel_contract contracts[2] = {WEIVEL_INIT(weivel_contract), WEIVEL_INIT(weivel_contract)};
+    contracts[0].id = "store";
+    contracts[0].revision = 1;
+    contracts[1].revision = 1;
+    weivel_manifest manifest = named("reader");
+    manifest.contracts.items = contracts;
+    manifest.contracts.count = 2;
+    check_shape_refused(
+        &manifest, "the manifest of \"reader\" has an entry with no id in the contracts it was built with (entry 2)",
+        "give entry 2 of the contracts it was built with an id, or remove it");
+    contracts[1].id = "store";
+    check_shape_refused(&manifest,
+                        "the manifest of \"reader\" lists \"store\" twice in the contracts it was built with",
+                        "list \"store\" once in the contracts it was built with");
+    contracts[1].id = "clock";
+    contracts[1].revision = 0;
+    check_shape_refused(&manifest, "the manifest of \"reader\" names no revision of the contract \"clock\"",
+                        "name the revision it was built with, from 1");
+}
+
 int main(void) {
+    a_contract_without_an_id_or_a_revision_or_named_twice_is_refused();
     a_registered_manifest_is_a_copy_the_caller_may_free();
     an_absent_choice_takes_the_models_default();
     a_manifest_built_against_the_first_shape_still_loads();

@@ -204,7 +204,6 @@ static weivel_handle picky_consumer_in(weivel_core *core) {
     want.constraints.count = 1;
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "picky";
-    manifest.api = 1;
     manifest.services.consumes.items = &want;
     manifest.services.consumes.count = 1;
     weivel_handle plugin = 0;

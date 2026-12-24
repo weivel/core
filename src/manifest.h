@@ -9,6 +9,7 @@
 #define WEIVEL_MANIFEST_FIRST_SIZE offsetof(weivel_manifest, permissions)
 #define WEIVEL_SERVICE_OFFER_FIRST_SIZE (offsetof(weivel_service_offer, id) + sizeof(const char *))
 #define WEIVEL_SERVICE_WANT_FIRST_SIZE (offsetof(weivel_service_want, degradable) + sizeof(uint32_t))
+#define WEIVEL_CONTRACT_FIRST_SIZE (offsetof(weivel_contract, revision) + sizeof(uint32_t))
 #define WEIVEL_NUMBER_FIRST_SIZE (offsetof(weivel_number, value) + sizeof(double))
 
 /**
@@ -63,5 +64,8 @@ void weivel_element_read(const void *items, uint32_t count, uint32_t index, void
 
 /** Whether a caller's numbers can be read, every name non-empty and none twice. */
 bool weivel_numbers_readable(const weivel_numbers *numbers);
+
+/** Whether a caller's contracts can be read, every id non-empty and none twice, every revision above 0. */
+bool weivel_contracts_readable(const weivel_contracts *contracts);
 
 #endif

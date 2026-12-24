@@ -24,7 +24,7 @@ struct weivel_core {
     weivel_registry *registry;
     weivel_capabilities *capabilities;
     weivel_core_options options;
-    /** The applications and api the options gave, the applications copied into `host_storage`. */
+    /** The applications the options gave, copied into `host_storage`. */
     weivel_host host;
     void *host_storage;
     /** The ids any plugin may register, copied into `well_known_storage`. */
@@ -56,6 +56,8 @@ typedef enum weivel_record_kind {
 #define WEIVEL_CORE_OPTIONS_FIRST_SIZE (offsetof(weivel_core_options, initial_event_capacity) + sizeof(uint32_t))
 #define WEIVEL_EVENT_FIRST_SIZE (offsetof(weivel_event, data) + WEIVEL_EVENT_PAYLOAD_WORDS * sizeof(uint64_t))
 #define WEIVEL_SUPPORT_FIRST_SIZE (offsetof(weivel_support, storage) + sizeof(void *))
+#define WEIVEL_OFFERS_FIRST_SIZE (offsetof(weivel_offers, complete) + sizeof(uint32_t))
+#define WEIVEL_OTHER_FIRST_SIZE (offsetof(weivel_other, active) + sizeof(uint32_t))
 #define WEIVEL_ACTIVATION_PLAN_FIRST_SIZE (offsetof(weivel_activation_plan, storage) + sizeof(void *))
 #define WEIVEL_PLUGIN_OPTIONS_FIRST_SIZE (offsetof(weivel_plugin_options, payload) + sizeof(uint64_t))
 #define WEIVEL_WANT_OPTIONS_FIRST_SIZE (offsetof(weivel_want_options, timeout_millis) + sizeof(int64_t))

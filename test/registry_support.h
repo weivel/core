@@ -237,7 +237,6 @@ static inline weivel_handle register_spec(weivel_core *core, const plugin_spec *
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = spec->import_name != NULL ? spec->import_name : spec->identity;
     manifest.identity = spec->identity;
-    manifest.api = 1;
     manifest.services.consumes.items = consumed == 0 ? NULL : wants;
     manifest.services.consumes.count = consumed;
     manifest.services.provides.items = provided == 0 ? NULL : offers;

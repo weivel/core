@@ -82,7 +82,6 @@ static weivel_status register_named(weivel_core *core, const char *import_name, 
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = import_name;
     manifest.identity = identity;
-    manifest.api = 1;
     return weivel_register_manifest(core, &manifest, plugin, NULL);
 }
 
@@ -111,7 +110,6 @@ static void a_malformed_manifest_names_its_import_name(void) {
     const char *const targets[] = {"app", NULL};
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "broken";
-    manifest.api = 1;
     manifest.targets.items = targets;
     manifest.targets.count = 2;
     weivel_handle plugin = 0;
@@ -159,7 +157,6 @@ static weivel_handle open_provider_of(weivel_core *core, const char *import_name
     const char *const provides[] = {capability};
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = import_name;
-    manifest.api = 1;
     manifest.capabilities.provides.items = provides;
     manifest.capabilities.provides.count = 1;
     weivel_handle plugin = 0;
@@ -269,28 +266,30 @@ static void a_ledger_refusal_names_the_id_it_reached_for(void) {
     weivel_core_destroy(core);
 }
 
-static weivel_core *core_for_api(uint32_t api) {
-    weivel_core_options options = WEIVEL_INIT(weivel_core_options);
-    options.api = api;
+static weivel_core *core_of_defaults(void) {
     weivel_core *core = NULL;
-    CHECK(weivel_core_create(&options, &core, NULL) == WEIVEL_STATUS_OK);
+    CHECK(weivel_core_create(NULL, &core, NULL) == WEIVEL_STATUS_OK);
     return core;
 }
 
+static weivel_offers no_offers(void) {
+    weivel_offers offers = WEIVEL_INIT(weivel_offers);
+    return offers;
+}
+
 static void an_unsupported_manifest_names_its_import_name(void) {
-    weivel_core *core = core_for_api(1);
+    weivel_core *core = core_of_defaults();
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "future";
-    manifest.api = 9;
+    weivel_offers offers = no_offers();
     weivel_support answer = WEIVEL_INIT(weivel_support);
-    CHECK(weivel_supports(core, &manifest, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK(weivel_supports(core, &manifest, &offers, &answer, NULL) == WEIVEL_STATUS_OK);
     CHECK(answer.refusal.code == WEIVEL_REFUSAL_INCOMPATIBLE);
     check_text(answer.subject, "future", "incompatible subject");
     CHECK(answer.has_fix == 1);
     CHECK(weivel_support_release(&answer) == WEIVEL_STATUS_OK);
 
-    manifest.api = 1;
-    CHECK(weivel_supports(core, &manifest, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK(weivel_supports(core, &manifest, NULL, &answer, NULL) == WEIVEL_STATUS_OK);
     CHECK(answer.supported == 1);
     CHECK(answer.subject == NULL);
     CHECK(answer.has_fix == 0);
@@ -299,7 +298,7 @@ static void an_unsupported_manifest_names_its_import_name(void) {
     const char *const targets[] = {NULL};
     manifest.targets.items = targets;
     manifest.targets.count = 1;
-    CHECK(weivel_supports(core, &manifest, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK(weivel_supports(core, &manifest, &offers, &answer, NULL) == WEIVEL_STATUS_OK);
     CHECK(answer.refusal.code == WEIVEL_REFUSAL_MALFORMED_MANIFEST);
     check_text(answer.subject, "future", "malformed support subject");
     CHECK(weivel_support_release(&answer) == WEIVEL_STATUS_OK);
@@ -307,15 +306,15 @@ static void an_unsupported_manifest_names_its_import_name(void) {
 }
 
 static void an_old_sized_support_answer_reads_none_of_the_subject(void) {
-    weivel_core *core = core_for_api(1);
+    weivel_core *core = core_of_defaults();
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "future";
-    manifest.api = 9;
+    weivel_offers offers = no_offers();
     weivel_support answer = WEIVEL_INIT(weivel_support);
     size_t first_shape = offsetof(weivel_support, subject);
     fill_guard((unsigned char *)&answer + first_shape, sizeof answer - first_shape);
     answer.size = (uint32_t)first_shape;
-    CHECK(weivel_supports(core, &manifest, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK(weivel_supports(core, &manifest, &offers, &answer, NULL) == WEIVEL_STATUS_OK);
     CHECK(answer.refusal.code == WEIVEL_REFUSAL_INCOMPATIBLE);
     CHECK(guard_intact((unsigned char *)&answer + first_shape, sizeof answer - first_shape));
     CHECK(weivel_support_release(&answer) == WEIVEL_STATUS_OK);
@@ -328,7 +327,6 @@ static weivel_handle register_needing(weivel_core *core, const char *import_name
     want.optional = WEIVEL_CHOICE_NO;
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = import_name;
-    manifest.api = 1;
     manifest.services.consumes.items = need == NULL ? NULL : &want;
     manifest.services.consumes.count = need == NULL ? 0 : 1;
     weivel_handle plugin = 0;

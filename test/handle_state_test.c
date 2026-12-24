@@ -94,7 +94,6 @@ static void a_capability_watch_is_live_until_its_plugin_is_quarantined(void) {
     const char *const consumes[] = {"screens"};
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "viewer";
-    manifest.api = 1;
     manifest.capabilities.consumes.items = consumes;
     manifest.capabilities.consumes.count = 1;
     weivel_handle plugin = 0;

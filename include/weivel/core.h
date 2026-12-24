@@ -530,6 +530,26 @@ typedef struct weivel_event_declarations {
 } weivel_event_declarations;
 
 /**
+ * A contract, the functions and structs one side offers and the other relies on, by its id, and a revision of it. The
+ * id is opaque: a service's, a capability's, or any other name both sides know. A revision only ever adds to the one
+ * before it, so what was built with a revision runs with every later one. What breaks a contract is published as
+ * another contract, under the same id with `.2`, `.3` and so on after it, which is all the core reads of an id.
+ */
+typedef struct weivel_contract {
+    uint32_t size;
+    /** Required. */
+    const char *id;
+    /** From 1; 0 is no revision. */
+    uint32_t revision;
+} weivel_contract;
+
+/** A list of contracts, no id listed twice, read the way weivel_numbers is read. */
+typedef struct weivel_contracts {
+    const weivel_contract *items;
+    uint32_t count;
+} weivel_contracts;
+
+/**
  * A plugin's manifest, as a value the caller builds; the core parses no file. Every string is opaque to the core
  * and read only during the call the manifest is passed to: a call that keeps it copies it first.
  *
@@ -542,8 +562,6 @@ typedef struct weivel_manifest {
     uint32_t size;
     /** The plugin's import name, its id. Required. */
     const char *import_name;
-    /** The api level the plugin needs at least. */
-    uint32_t api;
     /** The plugin's entry, opaque; NULL when it declares none. */
     const char *entry;
     /** The applications the plugin is built for, opaque; empty means any application. */
@@ -560,6 +578,11 @@ typedef struct weivel_manifest {
     const char *identity;
     /** The events the plugin publishes and subscribes to; none when absent. Appended after `identity`. */
     weivel_event_declarations events;
+    /**
+     * The contracts the plugin was built with, each at the revision it was built with: those of what it provides and
+     * consumes, and any other it relies on, as how its language loads it. Appended after `events`.
+     */
+    weivel_contracts contracts;
 } weivel_manifest;
 
 /** Which way a constraint bounds the attribute it is compared against. */
@@ -587,9 +610,6 @@ typedef struct weivel_constraint_vocabulary {
     uint32_t count;
 } weivel_constraint_vocabulary;
 
-/** The api level this core implements, which a host implements unless it says otherwise. */
-#define WEIVEL_API_VERSION 2u
-
 /** The largest `initial_event_capacity` weivel_core_create accepts. */
 #define WEIVEL_CORE_MAXIMUM_INITIAL_EVENT_CAPACITY 65536u
 
@@ -601,8 +621,6 @@ typedef struct weivel_core_options {
     uint32_t initial_event_capacity;
     /** The least level of log event the core queues, a weivel_log_level. Default WEIVEL_LOG_WARNING. */
     uint32_t minimum_log_level;
-    /** The highest api level this host implements. Default WEIVEL_API_VERSION. */
-    uint32_t api;
     /** The applications this host hosts, opaque, copied by weivel_core_create; empty means every application. */
     weivel_strings applications;
     /**
@@ -695,9 +713,62 @@ typedef enum weivel_axis {
     WEIVEL_AXIS_NONE = 0,
     /** The manifest targets applications this host does not host. Checked first. */
     WEIVEL_AXIS_APPLICATION = 1,
-    /** The manifest needs a higher api than this host implements. Checked second. */
-    WEIVEL_AXIS_API = 2
+    /** The manifest needs a contract that is not offered, or not at the revision it was built with. Checked second. */
+    WEIVEL_AXIS_CONTRACT = 3
 } weivel_axis;
+
+/** Another plugin of the run, as whoever asks weivel_supports for one of them knows it. */
+typedef struct weivel_other {
+    uint32_t size;
+    /** Its manifest, read as weivel_supports reads the one asked for. Required. */
+    const weivel_manifest *manifest;
+    /** What it could be given itself, but for what the run's plugins provide. */
+    weivel_contracts contracts;
+    /** 1 for one that already runs, so it is not judged again. */
+    uint32_t active;
+} weivel_other;
+
+/** The other plugins of a run, read the way weivel_numbers is read. */
+typedef struct weivel_others {
+    const weivel_other *items;
+    uint32_t count;
+} weivel_others;
+
+/**
+ * What a plugin could be given, as whoever asks weivel_supports knows it. Zero, or a field beyond `size`, means the
+ * default.
+ */
+typedef struct weivel_offers {
+    uint32_t size;
+    /** Every contract offered, at the revision offered. */
+    weivel_contracts contracts;
+    /**
+     * 1 when `contracts` is everything the plugin could be given, what other plugins provide included, so a service it
+     * needs and does not find there refuses it. 0, the default, leaves an absent service to the activation plan, which
+     * knows the other plugins.
+     */
+    uint32_t complete;
+    /**
+     * The other plugins that are active or still to come, one refused or failed left out. What each provides is offered
+     * beside `contracts`, at the revision its manifest names, where the core would let it register that service and
+     * `contracts` does not hold it already.
+     *
+     * One that is itself refused what it needs brings nothing, so each that is not active is judged as the plugin asked
+     * for is, over and over until a pass refuses nothing more: the answer is the same in whichever order they are asked
+     * for. Appended after `complete`.
+     */
+    weivel_others others;
+} weivel_offers;
+
+/** A contract a supported plugin does without, since it only wishes for it. */
+typedef struct weivel_shortfall {
+    uint32_t size;
+    const char *id;
+    /** The revision the plugin was built with. */
+    uint32_t built_with;
+    /** The lower revision offered, or 0 when the contract is not offered. */
+    uint32_t offered;
+} weivel_shortfall;
 
 /**
  * The answer to weivel_supports, filled into a struct the caller owns. When `supported` is 0, `refusal` says why
@@ -716,23 +787,41 @@ typedef struct weivel_support {
     const char *subject;
     /** 1 when `refusal.fix` is non-empty, else 0. Appended after `subject`. */
     uint32_t has_fix;
+    /**
+     * When supported, the optional services and the consumed capabilities offered at a lower revision than the plugin
+     * was built with, or not at all, in the manifest's order; the caller gives the plugin none of them. Read as
+     * weivel_numbers is. Appended after `has_fix`.
+     */
+    const weivel_shortfall *shortfalls;
+    uint32_t shortfall_count;
 } weivel_support;
 
 /**
- * Decides whether this host can load the manifest's plugin, against the applications and api given to
- * weivel_core_create. This is the one place compatibility is decided: the application first, then the api floor.
- * Language never refuses. An incompatible or malformed manifest is an answer, not a failure, and queues nothing.
+ * Decides whether this host can load the manifest's plugin, against the applications given to weivel_core_create and
+ * the contracts offered now. This is the one place compatibility is decided: the application first, then the contracts.
+ * An incompatible or malformed manifest is an answer, not a failure, and queues nothing.
+ *
+ * Each contract of the manifest is looked for in `offers`, and one offered at its revision or a later one is met. One
+ * the plugin provides itself is not compared. One it only wishes for, an optional service or a capability it consumes,
+ * is a shortfall when it is not met. Any other refuses the plugin, but for a needed service that is absent: that one
+ * refuses only when `offers` is `complete`, since another plugin may still bring it. Where a later contract of the name
+ * is offered, `x.2` where `x` is needed, a refusal says so. A manifest that names no contract is refused, since nothing
+ * says what it was built for. What the plugins of `offers.others` provide counts as offered.
  *
  * @param manifest read only during the call. Required.
+ * @param offers read only during the call; NULL compares no contract.
  * @param answer the caller's struct with `size` set and nothing held, as WEIVEL_INIT or a release leaves it; on
  * WEIVEL_STATUS_OK it holds the answer and must be passed to weivel_support_release.
  * @param pending_events receives how many events wait; may be NULL.
  * @return WEIVEL_STATUS_OK with an answer; WEIVEL_STATUS_MALFORMED for a NULL core, manifest or answer, a size below
- * either struct's first shape, or an answer still holding one, queuing a refusal when the core is given;
+ * a struct's first shape, offers that cannot be read, name a contract without an id or a revision or name one twice,
+ * another plugin without a manifest, or
+ * an answer still holding one, queuing a refusal when the core is given;
  * WEIVEL_STATUS_OUT_OF_MEMORY.
  * Threading: any thread.
  */
-WEIVEL_API weivel_status weivel_supports(weivel_core *core, const weivel_manifest *manifest, weivel_support *answer,
+WEIVEL_API weivel_status weivel_supports(weivel_core *core, const weivel_manifest *manifest,
+                                         const weivel_offers *offers, weivel_support *answer,
                                          uint32_t *pending_events);
 
 /**
