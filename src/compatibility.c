@@ -298,6 +298,26 @@ static const char *unnamed_need(const weivel_manifest *manifest, const weivel_of
     return NULL;
 }
 
+/** The first contract the manifest names that refuses it, at what it is offered, or NULL. */
+static const weivel_contract *refusing_contract(const weivel_manifest *manifest, const weivel_offers *offers,
+                                                uint32_t *offered) {
+    for (uint32_t index = 0; index < manifest->contracts.count; index++) {
+        const weivel_contract *contract = &manifest->contracts.items[index];
+        *offered = offered_revision(offers, contract->id);
+        if (*offered < contract->revision && refuses(offers, need_of(manifest, contract->id), *offered)) {
+            return contract;
+        }
+    }
+    return NULL;
+}
+
+bool weivel_compatibility_refuses(const weivel_host *host, const weivel_manifest *manifest,
+                                  const weivel_offers *offers) {
+    uint32_t offered;
+    return application_refuses(host, manifest) || manifest->contracts.count == 0 ||
+           refusing_contract(manifest, offers, &offered) != NULL || unnamed_need(manifest, offers) != NULL;
+}
+
 /** Fills the answer with the first contract that refuses the manifest; `*refused` false leaves it as it was. */
 static weivel_status compare_contracts(const weivel_manifest *manifest, const weivel_offers *offers,
                                        weivel_support *answer, bool *refused) {
@@ -307,19 +327,14 @@ static weivel_status compare_contracts(const weivel_manifest *manifest, const we
                                weivel_text_format("names no contracts, so nothing says what it was built for"),
                                weivel_text_format("list the contracts it was built with in its manifest"));
     }
-    for (uint32_t index = 0; index < manifest->contracts.count; index++) {
-        const weivel_contract *contract = &manifest->contracts.items[index];
-        uint32_t offered = offered_revision(offers, contract->id);
-        if (offered >= contract->revision ||
-            !refuses(offers, need_of(manifest, contract->id), offered)) {
-            continue;
-        }
-        return offered != 0 ? refuse_older(answer, manifest, contract, offered)
-                            : refuse_absent(answer, manifest, contract->id, later_offered(offers, contract->id));
+    uint32_t offered = 0;
+    const weivel_contract *contract = refusing_contract(manifest, offers, &offered);
+    if (contract != NULL && offered != 0) {
+        return refuse_older(answer, manifest, contract, offered);
     }
-    const char *unnamed = unnamed_need(manifest, offers);
-    if (unnamed != NULL) {
-        return refuse_absent(answer, manifest, unnamed, later_offered(offers, unnamed));
+    const char *absent = contract != NULL ? contract->id : unnamed_need(manifest, offers);
+    if (absent != NULL) {
+        return refuse_absent(answer, manifest, absent, later_offered(offers, absent));
     }
     *refused = false;
     return WEIVEL_STATUS_OK;

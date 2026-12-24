@@ -366,14 +366,17 @@ static bool is_well_known(const weivel_core *core, const char *id) {
     return false;
 }
 
-static bool in_namespace(const weivel_plugin *plugin, const char *id) {
+static bool in_namespace(const char *namespace_name, const char *id) {
     const char *separator = strchr(id, ':');
     if (separator == NULL || separator == id || separator[1] == '\0') {
         return false;
     }
-    const char *namespace_name = plugin->manifest.value.import_name;
     size_t length = (size_t)(separator - id);
     return strlen(namespace_name) == length && memcmp(namespace_name, id, length) == 0;
+}
+
+bool weivel_registry_may_register(const weivel_core *core, const char *import_name, const char *id) {
+    return is_well_known(core, id) || in_namespace(import_name, id);
 }
 
 /** Every id any plugin may register, joined by ", ", or "(none)"; NULL when memory runs out. */
@@ -560,7 +563,7 @@ static weivel_status register_for_plugin(weivel_core *core, weivel_handle owner,
         weivel_reach_log_late(core, plugin, "registration", id);
         return WEIVEL_STATUS_REFUSED;
     }
-    if (!is_well_known(core, id) && !in_namespace(plugin, id)) {
+    if (!weivel_registry_may_register(core, plugin->manifest.value.import_name, id)) {
         return refuse_namespace(core, plugin, id);
     }
     const weivel_slot *held = weivel_registry_find(core->registry, id);

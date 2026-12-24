@@ -717,6 +717,23 @@ typedef enum weivel_axis {
     WEIVEL_AXIS_CONTRACT = 3
 } weivel_axis;
 
+/** Another plugin of the run, as whoever asks weivel_supports for one of them knows it. */
+typedef struct weivel_other {
+    uint32_t size;
+    /** Its manifest, read as weivel_supports reads the one asked for. Required. */
+    const weivel_manifest *manifest;
+    /** What it could be given itself, but for what the run's plugins provide. */
+    weivel_contracts contracts;
+    /** 1 for one that already runs, so it is not judged again. */
+    uint32_t active;
+} weivel_other;
+
+/** The other plugins of a run, read the way weivel_numbers is read. */
+typedef struct weivel_others {
+    const weivel_other *items;
+    uint32_t count;
+} weivel_others;
+
 /**
  * What a plugin could be given, as whoever asks weivel_supports knows it. Zero, or a field beyond `size`, means the
  * default.
@@ -731,6 +748,16 @@ typedef struct weivel_offers {
      * knows the other plugins.
      */
     uint32_t complete;
+    /**
+     * The other plugins that are active or still to come, one refused or failed left out. What each provides is offered
+     * beside `contracts`, at the revision its manifest names, where the core would let it register that service and
+     * `contracts` does not hold it already.
+     *
+     * One that is itself refused what it needs brings nothing, so each that is not active is judged as the plugin asked
+     * for is, over and over until a pass refuses nothing more: the answer is the same in whichever order they are asked
+     * for. Appended after `complete`.
+     */
+    weivel_others others;
 } weivel_offers;
 
 /** A contract a supported plugin does without, since it only wishes for it. */
@@ -779,7 +806,7 @@ typedef struct weivel_support {
  * is a shortfall when it is not met. Any other refuses the plugin, but for a needed service that is absent: that one
  * refuses only when `offers` is `complete`, since another plugin may still bring it. Where a later contract of the name
  * is offered, `x.2` where `x` is needed, a refusal says so. A manifest that names no contract is refused, since nothing
- * says what it was built for.
+ * says what it was built for. What the plugins of `offers.others` provide counts as offered.
  *
  * @param manifest read only during the call. Required.
  * @param offers read only during the call; NULL compares no contract.
@@ -787,7 +814,8 @@ typedef struct weivel_support {
  * WEIVEL_STATUS_OK it holds the answer and must be passed to weivel_support_release.
  * @param pending_events receives how many events wait; may be NULL.
  * @return WEIVEL_STATUS_OK with an answer; WEIVEL_STATUS_MALFORMED for a NULL core, manifest or answer, a size below
- * a struct's first shape, offers that cannot be read, name a contract without an id or a revision or name one twice, or
+ * a struct's first shape, offers that cannot be read, name a contract without an id or a revision or name one twice,
+ * another plugin without a manifest, or
  * an answer still holding one, queuing a refusal when the core is given;
  * WEIVEL_STATUS_OUT_OF_MEMORY.
  * Threading: any thread.

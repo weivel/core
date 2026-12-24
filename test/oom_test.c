@@ -636,6 +636,13 @@ static void supports_answers_whole_contracts_or_none(uint32_t offered, uint32_t 
     weivel_offers offers = WEIVEL_INIT(weivel_offers);
     offers.contracts.items = &given;
     offers.contracts.count = 1;
+    weivel_other other = WEIVEL_INIT(weivel_other);
+    weivel_manifest others_manifest = manifest;
+    others_manifest.import_name = "keeper";
+    other.manifest = &others_manifest;
+    other.contracts = offers.contracts;
+    offers.others.items = &other;
+    offers.others.count = 1;
     world made;
     make_world(&made);
     uint32_t points = 0;

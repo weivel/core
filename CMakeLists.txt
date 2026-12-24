@@ -34,6 +34,7 @@ set(WEIVEL_CORE_SOURCES
     src/ledger.c
     src/manifest.c
     src/mutex.c
+    src/others.c
     src/plugins.c
     src/reach.c
     src/registry.c

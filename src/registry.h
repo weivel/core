@@ -115,6 +115,9 @@ typedef struct weivel_registry {
 
 weivel_registry *weivel_registry_create(void);
 
+/** Whether a plugin named `import_name` may register a service under `id`: a well-known id, or one of its own namespace. */
+bool weivel_registry_may_register(const weivel_core *core, const char *import_name, const char *id);
+
 /** Frees every slot, registration, holding, want, watch and record, never a plugin. */
 void weivel_registry_destroy(weivel_registry *registry);
 

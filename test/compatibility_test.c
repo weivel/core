@@ -371,7 +371,164 @@ static void offers_that_cannot_be_read_are_malformed(void) {
     weivel_core_destroy(core);
 }
 
+/** A plugin of a run that provides one service, needs one, or both; an id left NULL is none. */
+typedef struct run_plugin {
+    const char *name;
+    const char *provides;
+    uint32_t revision;
+    const char *needs;
+    /** What it is offered itself, at revision 1. */
+    const char *given;
+    uint32_t active;
+} run_plugin;
+
+typedef struct run_manifest {
+    weivel_manifest manifest;
+    weivel_service_offer offer;
+    weivel_service_want want;
+    weivel_contract contracts[2];
+    weivel_contract given;
+} run_manifest;
+
+static void write_run_manifest(const run_plugin *plugin, run_manifest *written) {
+    const run_manifest empty = {WEIVEL_INIT(weivel_manifest), WEIVEL_INIT(weivel_service_offer),
+                                WEIVEL_INIT(weivel_service_want),
+                                {WEIVEL_INIT(weivel_contract), WEIVEL_INIT(weivel_contract)}, WEIVEL_INIT(weivel_contract)};
+    *written = empty;
+    written->offer.id = written->contracts[0].id = plugin->provides == NULL ? "none:none" : plugin->provides;
+    written->contracts[0].revision = plugin->revision == 0 ? 1 : plugin->revision;
+    written->want.id = written->contracts[1].id = plugin->needs;
+    written->want.optional = WEIVEL_CHOICE_NO;
+    written->contracts[1].revision = 1;
+    written->given.id = plugin->given;
+    written->given.revision = 1;
+    written->manifest.import_name = plugin->name;
+    written->manifest.services.provides.items = &written->offer;
+    written->manifest.services.provides.count = 1;
+    written->manifest.services.consumes.items = &written->want;
+    written->manifest.services.consumes.count = plugin->needs == NULL ? 0 : 1;
+    written->manifest.contracts.items = written->contracts;
+    written->manifest.contracts.count = plugin->needs == NULL ? 1 : 2;
+}
+
+/** A run of the plugin asked for, first, and the others. */
+typedef struct run_case {
+    const char *label;
+    run_plugin plugins[4];
+    /** NULL for a plugin that is supported. */
+    const char *detail;
+} run_case;
+
+static const char feed_absent[] = "needs \"beta:feed\", which is not offered";
+
+static const run_case run_cases[] = {
+    {"another plugin provides it", {{"alpha", NULL, 0, "beta:feed", NULL, 0}, {"beta", "beta:feed", 1, NULL, NULL, 0}}, NULL},
+    {"its provider lacks its own need",
+     {{"alpha", NULL, 0, "beta:feed", NULL, 0}, {"beta", "beta:feed", 1, "gamma:source", NULL, 0}},
+     feed_absent},
+    {"the lack is two plugins away, whichever is listed first",
+     {{"alpha", NULL, 0, "beta:feed", NULL, 0},
+      {"beta", "beta:feed", 1, "gamma:source", NULL, 0},
+      {"gamma", "gamma:source", 1, "delta:none", NULL, 0}},
+     feed_absent},
+    {"the lack is two plugins away, listed the other way round",
+     {{"alpha", NULL, 0, "beta:feed", NULL, 0},
+      {"gamma", "gamma:source", 1, "delta:none", NULL, 0},
+      {"beta", "beta:feed", 1, "gamma:source", NULL, 0}},
+     feed_absent},
+    {"its provider runs already, whatever it lacks",
+     {{"alpha", NULL, 0, "beta:feed", NULL, 0}, {"beta", "beta:feed", 1, "gamma:source", NULL, 1}},
+     NULL},
+    {"its provider is given what it needs, which the plugin is not",
+     {{"alpha", NULL, 0, "beta:feed", NULL, 0}, {"beta", "beta:feed", 1, "gamma:source", "gamma:source", 0}},
+     NULL},
+    {"what another is given is not the plugin's",
+     {{"alpha", NULL, 0, "gamma:source", NULL, 0}, {"beta", "beta:feed", 1, "gamma:source", "gamma:source", 0}},
+     "needs \"gamma:source\", which is not offered"},
+    {"two need each other",
+     {{"alpha", "alpha:page", 1, "beta:feed", NULL, 0}, {"beta", "beta:feed", 1, "alpha:page", NULL, 0}},
+     NULL},
+    {"its provider may not register the id",
+     {{"alpha", NULL, 0, "feed", NULL, 0}, {"beta", "feed", 1, NULL, NULL, 0}},
+     "needs \"feed\", which is not offered"},
+    {"its provider has only the next contract",
+     {{"alpha", NULL, 0, "beta:feed", NULL, 0}, {"beta", "beta:feed.2", 1, NULL, NULL, 0}},
+     "was built for \"beta:feed\", and only \"beta:feed.2\" is offered"},
+};
+
+static void check_run(weivel_core *core, const run_case *tested) {
+    run_manifest written[4];
+    weivel_other others[3] = {WEIVEL_INIT(weivel_other), WEIVEL_INIT(weivel_other), WEIVEL_INIT(weivel_other)};
+    weivel_offers offers = WEIVEL_INIT(weivel_offers);
+    weivel_support answer = WEIVEL_INIT(weivel_support);
+    printf("%s\n", tested->label);
+    write_run_manifest(&tested->plugins[0], &written[0]);
+    for (uint32_t index = 0; index < 3 && tested->plugins[index + 1].name != NULL; index++) {
+        const run_plugin *plugin = &tested->plugins[index + 1];
+        write_run_manifest(plugin, &written[index + 1]);
+        others[index].manifest = &written[index + 1].manifest;
+        others[index].contracts.items = &written[index + 1].given;
+        others[index].contracts.count = plugin->given == NULL ? 0 : 1;
+        others[index].active = plugin->active;
+        offers.others.count = index + 1;
+    }
+    offers.others.items = others;
+    offers.complete = 1;
+    CHECK(weivel_supports(core, &written[0].manifest, &offers, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK((answer.supported == 1) == (tested->detail == NULL));
+    if (tested->detail != NULL && answer.refusal.detail != NULL) {
+        check_text(answer.refusal.detail, tested->detail, tested->label);
+    }
+    weivel_support_release(&answer);
+}
+
+static void what_the_other_plugins_bring_counts_until_nobody_more_falls_out(void) {
+    weivel_core *core = host_of(NULL, 0);
+    for (size_t index = 0; index < sizeof run_cases / sizeof run_cases[0]; index++) {
+        check_run(core, &run_cases[index]);
+    }
+    weivel_core_destroy(core);
+}
+
+static void a_well_known_id_another_plugin_provides_is_offered(void) {
+    static const char *const known[] = {"feed"};
+    static const run_case tested = {
+        "a well-known id", {{"alpha", NULL, 0, "feed", NULL, 0}, {"beta", "feed", 1, NULL, NULL, 0}}, NULL};
+    weivel_core_options options = WEIVEL_INIT(weivel_core_options);
+    options.well_known_services = strings_of(known, 1);
+    weivel_core *core = NULL;
+    CHECK(weivel_core_create(&options, &core, NULL) == WEIVEL_STATUS_OK);
+    check_run(core, &tested);
+    weivel_core_destroy(core);
+}
+
+static void another_plugin_that_cannot_be_read_is_malformed_and_one_of_a_wrong_shape_brings_nothing(void) {
+    weivel_core *core = host_of(NULL, 0);
+    const run_plugin asked = {"alpha", NULL, 0, "beta:feed", NULL, 0};
+    const run_plugin provider = {"beta", "beta:feed", 1, NULL, NULL, 0};
+    run_manifest manifest;
+    run_manifest others_manifest;
+    weivel_other other = WEIVEL_INIT(weivel_other);
+    weivel_offers offers = WEIVEL_INIT(weivel_offers);
+    weivel_support answer = WEIVEL_INIT(weivel_support);
+    write_run_manifest(&asked, &manifest);
+    write_run_manifest(&provider, &others_manifest);
+    offers.complete = 1;
+    offers.others.items = &other;
+    offers.others.count = 1;
+    CHECK(weivel_supports(core, &manifest.manifest, &offers, &answer, NULL) == WEIVEL_STATUS_MALFORMED);
+    other.manifest = &others_manifest.manifest;
+    others_manifest.manifest.import_name = NULL;
+    CHECK(weivel_supports(core, &manifest.manifest, &offers, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK(answer.supported == 0);
+    weivel_support_release(&answer);
+    weivel_core_destroy(core);
+}
+
 int main(void) {
+    what_the_other_plugins_bring_counts_until_nobody_more_falls_out();
+    a_well_known_id_another_plugin_provides_is_offered();
+    another_plugin_that_cannot_be_read_is_malformed_and_one_of_a_wrong_shape_brings_nothing();
     contracts_are_compared_by_who_needs_them();
     the_application_is_refused_before_the_contracts();
     without_offers_no_contract_is_compared();

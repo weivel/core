@@ -3,6 +3,7 @@
 
 #include "core_internal.h"
 #include "manifest.h"
+#include "others.h"
 #include "sized.h"
 
 static weivel_support empty_answer(void) {
@@ -38,7 +39,7 @@ static bool read_offers(const weivel_offers *callers, weivel_offers *own) {
         return false;
     }
     weivel_sized_read(own, sizeof *own, callers);
-    return weivel_contracts_readable(&own->contracts);
+    return weivel_contracts_readable(&own->contracts) && weivel_others_readable(&own->others);
 }
 
 static weivel_status decide(const weivel_core *core, const weivel_manifest *manifest, const weivel_offers *offers,
@@ -52,7 +53,8 @@ static weivel_status decide(const weivel_core *core, const weivel_manifest *mani
         return status;
     }
     if (status == WEIVEL_STATUS_OK) {
-        status = weivel_compatibility_decide(&core->host, &owned.value, offers, answer);
+        status = offers == NULL ? weivel_compatibility_decide(&core->host, &owned.value, NULL, answer)
+                                : weivel_others_decide(core, &owned.value, offers, answer);
         weivel_manifest_free(&owned);
     }
     return status;
@@ -93,7 +95,7 @@ weivel_status weivel_supports(weivel_core *core, const weivel_manifest *manifest
         status = weivel_core_refuse_malformed(
             core, "weivel_supports was given offers it cannot read",
             "pass a weivel_offers initialised with WEIVEL_INIT(weivel_offers), each contract with an id listed once and "
-            "a revision from 1");
+            "a revision from 1, and each other plugin with a manifest");
     } else {
         status = answer_supports(core, manifest, offers == NULL ? NULL : &own_offers, answer);
     }

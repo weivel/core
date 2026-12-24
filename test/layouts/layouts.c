@@ -188,9 +188,18 @@ static void print_option_layouts(void) {
 }
 
 static void print_activation_layouts(void) {
+    FIELD(weivel_other, size);
+    FIELD(weivel_other, manifest);
+    FIELD(weivel_other, contracts);
+    FIELD(weivel_other, active);
+    SIZE(weivel_other);
+    FIELD(weivel_others, items);
+    FIELD(weivel_others, count);
+    SIZE(weivel_others);
     FIELD(weivel_offers, size);
     FIELD(weivel_offers, contracts);
     FIELD(weivel_offers, complete);
+    FIELD(weivel_offers, others);
     SIZE(weivel_offers);
     FIELD(weivel_shortfall, size);
     FIELD(weivel_shortfall, id);

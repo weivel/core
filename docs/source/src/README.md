@@ -26,6 +26,8 @@ The implementation of the core: C11 files built into each of the three libraries
 - [memory.h](../../../src/memory.h) - the one allocator every file uses, the C library's own outside the test build
 - [mutex.c](../../../src/mutex.c) - the non-recursive lock, on an SRW lock on Windows and a pthread mutex elsewhere
 - [mutex.h](../../../src/mutex.h) - the lock's calls
+- [others.c](../../../src/others.c) - what the other plugins of a run bring to one, leaving out each that is refused itself
+- [others.h](../../../src/others.h) - the two calls about a run's other plugins
 - [plugins.c](../../../src/plugins.c) - plugins: registering a manifest, opening, releasing, quarantining and forgetting, the payload, and what a late call of a plugin is answered
 - [plugins.h](../../../src/plugins.h) - the plugin record, its life states, its declarations and its reported refusals
 - [reach.c](../../../src/reach.c) - reach: whether a plugin may reach a service or capability id and from which provider, and the refusals of reach it reports once
