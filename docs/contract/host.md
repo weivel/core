@@ -189,6 +189,12 @@ function, and a service that declares a definition as that definition.
   ends last; or at the host's free, since the destroy ends every registration without that event. A language whose
   memory is collected, and so has no free, closes it once its destroy has destroyed the core. Any address a definition
   answered is invalid from then on.
+- A declaration states the revision of every service and of every contract it publishes, and a description carries the
+  revision its header states. A load whose two revisions differ, or that states none, is refused as the caller's
+  mistake, since one of the two would be told to plugins and the other be true.
+- An implementation of a capability is checked against the contract published for it. It must offer every operation
+  answering a status that lies within the first shape of the contract's definition. One appended later may be missing,
+  since the implementation may have been built before it was added, and a consumer asks whether it is offered.
 - A load that fails partway, as when the core refuses one of its registrations, is undone as an unload: what it
   registered is unregistered, and its binary is closed once nothing of it can run.
 - A load is refused as the caller's mistake, answered to the caller and reported to no sink, when an id it declares

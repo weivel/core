@@ -8,8 +8,8 @@
   "standards": [
     {
       "name": "core",
-      "version": 3,
-      "oldest": 1
+      "version": 4,
+      "oldest": 4
     }
   ]
 }

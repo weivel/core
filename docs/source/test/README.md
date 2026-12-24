@@ -7,7 +7,7 @@ The core's tests: one C program per area, each a ctest of its own with a 60 seco
 - [ascii_check.cmake](../../../test/ascii_check.cmake) - refuses a public header holding any byte outside ASCII
 - [capabilities_test.c](../../../test/capabilities_test.c) - providing, verifying, listing and watching capability implementations, and what a stop takes away
 - [check.h](../../../test/check.h) - the `CHECK` macro and text comparison every test reports through
-- [compatibility_test.c](../../../test/compatibility_test.c) - the application and api axes of compatibility, and their order
+- [compatibility_test.c](../../../test/compatibility_test.c) - the application and contract axes of compatibility, their order, and shortfalls
 - [concurrency_test.c](../../../test/concurrency_test.c) - two threads hammering one core lose and damage nothing
 - [constraints_test.c](../../../test/constraints_test.c) - constrained wants: live and advertised attributes, the polls, serving, degrading and refusing
 - [deadline_test.c](../../../test/deadline_test.c) - the deadline announcements: when one is queued, moved or silent

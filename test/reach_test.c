@@ -635,7 +635,6 @@ static weivel_status register_named(weivel_core *core, const char *import_name, 
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = import_name;
     manifest.identity = identity;
-    manifest.api = 1;
     *plugin = 0;
     return weivel_register_manifest(core, &manifest, plugin, NULL);
 }
@@ -673,7 +672,6 @@ static void a_long_text_is_never_cut_from_a_manifest_refusal(void) {
     const char *twice[] = {value, value};
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = name;
-    manifest.api = 1;
     manifest.targets.items = twice;
     manifest.targets.count = 2;
     weivel_handle plugin = 0;
@@ -688,7 +686,7 @@ static void a_long_text_is_never_cut_from_a_manifest_refusal(void) {
     weivel_event_release(&event);
 
     weivel_support answer = WEIVEL_INIT(weivel_support);
-    CHECK(weivel_supports(core, &manifest, &answer, NULL) == WEIVEL_STATUS_OK);
+    CHECK(weivel_supports(core, &manifest, NULL, &answer, NULL) == WEIVEL_STATUS_OK);
     CHECK(answer.supported == 0 && strstr(answer.refusal.detail, value) != NULL &&
           strstr(answer.refusal.detail, name) != NULL);
     weivel_support_release(&answer);
@@ -792,7 +790,6 @@ static void a_long_id_is_never_cut_from_an_unpolled_want(void) {
     want.constraints.count = 1;
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "picky";
-    manifest.api = 1;
     manifest.services.consumes.items = &want;
     manifest.services.consumes.count = 1;
     weivel_handle plugin = 0;

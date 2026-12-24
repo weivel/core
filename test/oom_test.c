@@ -197,7 +197,6 @@ static weivel_handle open_plugin(weivel_core *core, const spec *plugin) {
     }
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = plugin->name;
-    manifest.api = 1;
     manifest.services.consumes.items = consumed == 0 ? NULL : wants;
     manifest.services.consumes.count = consumed;
     manifest.services.provides.items = provided == 0 ? NULL : offers;
@@ -571,7 +570,6 @@ static weivel_status register_a_manifest(world *made) {
     offer.id = newcomer.provides[0];
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = newcomer.name;
-    manifest.api = 1;
     manifest.services.consumes.items = &want;
     manifest.services.consumes.count = 1;
     manifest.services.provides.items = &offer;
@@ -605,7 +603,7 @@ static void supports_answers_a_whole_refusal_or_none(void) {
     for (uint64_t nth = 1; nth < 1000; nth++) {
         weivel_support answer = WEIVEL_INIT(weivel_support);
         weivel_memory_fail_at(nth);
-        weivel_status status = weivel_supports(made.core, &manifest, &answer, NULL);
+        weivel_status status = weivel_supports(made.core, &manifest, NULL, &answer, NULL);
         bool failed = weivel_memory_failed();
         weivel_memory_fail_at(0);
         bool whole = status == WEIVEL_STATUS_OK && answer.refusal.code == WEIVEL_REFUSAL_MALFORMED_MANIFEST &&
@@ -620,6 +618,46 @@ static void supports_answers_a_whole_refusal_or_none(void) {
     }
     weivel_core_destroy(made.core);
     printf("supports of a malformed manifest: %u allocations, each failing whole or not at all\n", (unsigned)points);
+}
+
+/** A supported plugin's shortfalls, and a refused one's texts, are answered whole or not at all. */
+static void supports_answers_whole_contracts_or_none(uint32_t offered, uint32_t optional) {
+    weivel_service_want want = WEIVEL_INIT(weivel_service_want);
+    want.id = "clock";
+    want.optional = optional;
+    weivel_contract built_with = {(uint32_t)sizeof(weivel_contract), "clock", 3};
+    weivel_contract given = {(uint32_t)sizeof(weivel_contract), "clock", offered};
+    weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
+    manifest.import_name = "watcher";
+    manifest.services.consumes.items = &want;
+    manifest.services.consumes.count = 1;
+    manifest.contracts.items = &built_with;
+    manifest.contracts.count = 1;
+    weivel_offers offers = WEIVEL_INIT(weivel_offers);
+    offers.contracts.items = &given;
+    offers.contracts.count = 1;
+    world made;
+    make_world(&made);
+    uint32_t points = 0;
+    for (uint64_t nth = 1; nth < 1000; nth++) {
+        weivel_support answer = WEIVEL_INIT(weivel_support);
+        weivel_memory_fail_at(nth);
+        weivel_status status = weivel_supports(made.core, &manifest, &offers, &answer, NULL);
+        bool failed = weivel_memory_failed();
+        weivel_memory_fail_at(0);
+        bool whole = status == WEIVEL_STATUS_OK &&
+                     (optional == WEIVEL_CHOICE_YES ? answer.supported == 1 && answer.shortfall_count == 1
+                                                    : answer.axis == WEIVEL_AXIS_CONTRACT && answer.refusal.fix[0] != 0);
+        CHECK(whole || (status == WEIVEL_STATUS_OUT_OF_MEMORY && answer.storage == NULL));
+        weivel_support_release(&answer);
+        if (!failed) {
+            CHECK(whole);
+            break;
+        }
+        points++;
+    }
+    CHECK(points > 1);
+    weivel_core_destroy(made.core);
 }
 
 static void world_with_a_served_question(world *made) {
@@ -732,6 +770,8 @@ int main(void) {
     sweep("register a manifest", make_world, register_a_manifest);
     sweep("register a malformed manifest", make_world, register_a_malformed_manifest);
     supports_answers_a_whole_refusal_or_none();
+    supports_answers_whole_contracts_or_none(2, WEIVEL_CHOICE_YES);
+    supports_answers_whole_contracts_or_none(2, WEIVEL_CHOICE_NO);
     sweep("get a registered service", world_with_registration, notes_get);
     sweep("want a registered service", world_with_registration, notes_want);
     sweep("want, timed, with nothing registered", make_world, notes_want_timed);

@@ -153,6 +153,12 @@ static weivel_service_want want_at(const element_list *list, uint32_t index) {
     return want;
 }
 
+static weivel_contract contract_at(const element_list *list, uint32_t index) {
+    weivel_contract contract;
+    weivel_sized_read(&contract, sizeof contract, element_at(list, index));
+    return contract;
+}
+
 static bool number_named_before(const element_list *list, uint32_t index, const char *name) {
     for (uint32_t earlier = 0; earlier < index; earlier++) {
         if (strcmp(number_at(list, earlier).name, name) == 0) {
@@ -203,6 +209,15 @@ static bool offer_named_before(const element_list *list, uint32_t index, const c
 static bool want_named_before(const element_list *list, uint32_t index, const char *id) {
     for (uint32_t earlier = 0; earlier < index; earlier++) {
         if (strcmp(want_at(list, earlier).id, id) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool contract_named_before(const element_list *list, uint32_t index, const char *id) {
+    for (uint32_t earlier = 0; earlier < index; earlier++) {
+        if (strcmp(contract_at(list, earlier).id, id) == 0) {
             return true;
         }
     }
@@ -264,6 +279,28 @@ static bool check_wants(shape_check *check, const weivel_service_wants *wants) {
     return true;
 }
 
+static bool check_contracts(shape_check *check, const weivel_contracts *contracts) {
+    const char *field = "the contracts it was built with";
+    element_list list = list_of(contracts->items, contracts->count);
+    if (!check_elements(check, &list, WEIVEL_CONTRACT_FIRST_SIZE, field)) {
+        return false;
+    }
+    for (uint32_t index = 0; index < list.count; index++) {
+        weivel_contract contract = contract_at(&list, index);
+        if (is_empty(contract.id)) {
+            return refuse_missing(check, field, index, "id", "an");
+        }
+        if (contract_named_before(&list, index, contract.id)) {
+            return refuse_twice(check, field, contract.id);
+        }
+        if (contract.revision == 0) {
+            return refuse_shape(check, weivel_text_format("names no revision of the contract \"%s\"", contract.id),
+                                weivel_text_format("name the revision it was built with, from 1"));
+        }
+    }
+    return true;
+}
+
 static bool check_shape(const weivel_manifest *manifest, weivel_manifest_problem *problem) {
     shape_check check = {manifest->import_name, problem};
     if (is_empty(manifest->import_name)) {
@@ -281,7 +318,8 @@ static bool check_shape(const weivel_manifest *manifest, weivel_manifest_problem
            check_offers(&check, &manifest->services.provides) && check_wants(&check, &manifest->services.consumes) &&
            check_strings(&check, &manifest->permissions, "permissions") &&
            check_strings(&check, &manifest->events.publishes, "the events it publishes") &&
-           check_strings(&check, &manifest->events.subscribes, "the events it subscribes to");
+           check_strings(&check, &manifest->events.subscribes, "the events it subscribes to") &&
+           check_contracts(&check, &manifest->contracts);
 }
 
 /** Lays out one allocation; with no `base` it only measures, so the same walk sizes the block and then fills it. */
@@ -398,6 +436,25 @@ static weivel_service_wants keep_wants(arena *block, const weivel_service_wants 
     return kept;
 }
 
+static weivel_contracts keep_contracts(arena *block, const weivel_contracts *source) {
+    weivel_contracts kept = {NULL, source->count};
+    if (source->count == 0) {
+        return kept;
+    }
+    element_list list = list_of(source->items, source->count);
+    weivel_contract *items = take(block, (size_t)source->count * sizeof *items);
+    for (uint32_t index = 0; index < source->count; index++) {
+        weivel_contract contract = contract_at(&list, index);
+        contract.size = (uint32_t)sizeof contract;
+        contract.id = keep_text(block, contract.id);
+        if (items != NULL) {
+            items[index] = contract;
+        }
+    }
+    kept.items = items;
+    return kept;
+}
+
 static weivel_manifest keep_manifest(arena *block, const weivel_manifest *source) {
     weivel_manifest kept = *source;
     kept.size = (uint32_t)sizeof kept;
@@ -412,6 +469,7 @@ static weivel_manifest keep_manifest(arena *block, const weivel_manifest *source
     kept.identity = source->identity == NULL ? kept.import_name : keep_text(block, source->identity);
     kept.events.publishes = keep_strings(block, &source->events.publishes);
     kept.events.subscribes = keep_strings(block, &source->events.subscribes);
+    kept.contracts = keep_contracts(block, &source->contracts);
     return kept;
 }
 
@@ -479,6 +537,20 @@ bool weivel_numbers_readable(const weivel_numbers *numbers) {
     for (uint32_t index = 0; index < list.count; index++) {
         weivel_number number = number_at(&list, index);
         if (is_empty(number.name) || number_named_before(&list, index, number.name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool weivel_contracts_readable(const weivel_contracts *contracts) {
+    if (!weivel_elements_readable(contracts->items, contracts->count, WEIVEL_CONTRACT_FIRST_SIZE)) {
+        return false;
+    }
+    element_list list = list_of(contracts->items, contracts->count);
+    for (uint32_t index = 0; index < list.count; index++) {
+        weivel_contract contract = contract_at(&list, index);
+        if (is_empty(contract.id) || contract.revision == 0 || contract_named_before(&list, index, contract.id)) {
             return false;
         }
     }

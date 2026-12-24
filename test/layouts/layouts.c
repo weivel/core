@@ -149,9 +149,15 @@ static void print_manifest_layouts(void) {
     FIELD(weivel_event_declarations, publishes);
     FIELD(weivel_event_declarations, subscribes);
     SIZE(weivel_event_declarations);
+    FIELD(weivel_contract, size);
+    FIELD(weivel_contract, id);
+    FIELD(weivel_contract, revision);
+    SIZE(weivel_contract);
+    FIELD(weivel_contracts, items);
+    FIELD(weivel_contracts, count);
+    SIZE(weivel_contracts);
     FIELD(weivel_manifest, size);
     FIELD(weivel_manifest, import_name);
-    FIELD(weivel_manifest, api);
     FIELD(weivel_manifest, entry);
     FIELD(weivel_manifest, targets);
     FIELD(weivel_manifest, capabilities);
@@ -159,6 +165,7 @@ static void print_manifest_layouts(void) {
     FIELD(weivel_manifest, permissions);
     FIELD(weivel_manifest, identity);
     FIELD(weivel_manifest, events);
+    FIELD(weivel_manifest, contracts);
     SIZE(weivel_manifest);
 }
 
@@ -174,7 +181,6 @@ static void print_option_layouts(void) {
     FIELD(weivel_core_options, size);
     FIELD(weivel_core_options, initial_event_capacity);
     FIELD(weivel_core_options, minimum_log_level);
-    FIELD(weivel_core_options, api);
     FIELD(weivel_core_options, applications);
     FIELD(weivel_core_options, well_known_services);
     FIELD(weivel_core_options, constraint_vocabulary);
@@ -182,6 +188,15 @@ static void print_option_layouts(void) {
 }
 
 static void print_activation_layouts(void) {
+    FIELD(weivel_offers, size);
+    FIELD(weivel_offers, contracts);
+    FIELD(weivel_offers, complete);
+    SIZE(weivel_offers);
+    FIELD(weivel_shortfall, size);
+    FIELD(weivel_shortfall, id);
+    FIELD(weivel_shortfall, built_with);
+    FIELD(weivel_shortfall, offered);
+    SIZE(weivel_shortfall);
     FIELD(weivel_support, size);
     FIELD(weivel_support, supported);
     FIELD(weivel_support, axis);
@@ -189,6 +204,8 @@ static void print_activation_layouts(void) {
     FIELD(weivel_support, storage);
     FIELD(weivel_support, subject);
     FIELD(weivel_support, has_fix);
+    FIELD(weivel_support, shortfalls);
+    FIELD(weivel_support, shortfall_count);
     SIZE(weivel_support);
     FIELD(weivel_edge, provider);
     FIELD(weivel_edge, consumer);

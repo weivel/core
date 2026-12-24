@@ -49,7 +49,6 @@ static void consume_service(declarations *declared, const char *id, uint32_t opt
 static weivel_handle register_plugin(weivel_core *core, const char *import_name, const declarations *declared) {
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = import_name;
-    manifest.api = 1;
     manifest.capabilities.provides.items = declared->capabilities_provided;
     manifest.capabilities.provides.count = declared->capabilities_provided_count;
     manifest.capabilities.consumes.items = declared->capabilities_consumed;

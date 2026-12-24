@@ -35,7 +35,6 @@ static weivel_handle register_ledger_spec(weivel_core *core, const ledger_spec *
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = spec->import_name;
     manifest.identity = spec->identity;
-    manifest.api = 1;
     manifest.services.consumes.items = consumed == 0 ? NULL : wants;
     manifest.services.consumes.count = consumed;
     manifest.services.provides.items = provided == 0 ? NULL : offers;

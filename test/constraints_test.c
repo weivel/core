@@ -66,7 +66,6 @@ static weivel_handle open_provider(weivel_core *core, const char *identity, cons
     offer.attributes = numbers_from(advertised, storage);
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = identity;
-    manifest.api = 1;
     manifest.services.provides.items = &offer;
     manifest.services.provides.count = 1;
     weivel_handle plugin = 0;
@@ -86,7 +85,6 @@ static weivel_handle open_consumer(weivel_core *core, const numbers_spec *constr
     want.constraints = numbers_from(constraints, storage);
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = "consumer";
-    manifest.api = 1;
     manifest.services.consumes.items = &want;
     manifest.services.consumes.count = 1;
     weivel_handle plugin = 0;

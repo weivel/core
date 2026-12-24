@@ -4,7 +4,7 @@ The implementation of the core: C11 files built into each of the three libraries
 - [activation.c](../../../src/activation.c) - the activation plan: ordering a set of plugins by what they provide and consume, its cycles, found iteratively so a long chain cannot exhaust the stack, and its refusals
 - [capabilities.c](../../../src/capabilities.c) - capabilities: providing an implementation, verifying an activation, listing and watching the verified implementations, and what a plugin loses when it stops
 - [capabilities.h](../../../src/capabilities.h) - the capability records, their provisions, holdings and watches, and the calls the rest of the core makes on them
-- [compatibility.c](../../../src/compatibility.c) - deciding on which axis, the application or the api, a host refuses a manifest
+- [compatibility.c](../../../src/compatibility.c) - deciding on which axis, the application or a contract, a manifest is refused, and what a supported plugin does without
 - [compatibility.h](../../../src/compatibility.h) - what a host is for compatibility, and the one decision on it
 - [constraints.c](../../../src/constraints.c) - constrained wants: the host's constraint vocabulary, the polls, the capacity questions put to the caller and the answers reported to them
 - [constraints.h](../../../src/constraints.h) - the constraint vocabulary and the calls that start, time out and answer a constrained want

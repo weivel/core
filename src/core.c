@@ -75,9 +75,6 @@ static weivel_core_options resolve_options(const weivel_core_options *options) {
     if (resolved.minimum_log_level == WEIVEL_LOG_DEFAULT) {
         resolved.minimum_log_level = WEIVEL_LOG_WARNING;
     }
-    if (resolved.api == 0) {
-        resolved.api = WEIVEL_API_VERSION;
-    }
     return resolved;
 }
 
@@ -109,7 +106,6 @@ static weivel_core *allocate_core(const weivel_core_options *options) {
     core->plugins = weivel_plugins_create();
     core->registry = weivel_registry_create();
     core->capabilities = weivel_capabilities_create();
-    core->host.api = options->api;
     bool host_copied = weivel_strings_copy(&options->applications, &core->host.applications, &core->host_storage);
     core->options.applications = core->host.applications;
     bool well_known_copied =

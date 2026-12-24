@@ -113,7 +113,6 @@ static weivel_handle register_provider(worker *self, const names *names) {
     const char *capabilities[] = {names->capability};
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = names->provider;
-    manifest.api = 1;
     manifest.services.provides.items = &offer;
     manifest.services.provides.count = 1;
     manifest.capabilities.provides.items = capabilities;
@@ -131,7 +130,6 @@ static weivel_handle register_consumer(worker *self, const names *names) {
     const char *capabilities[] = {names->capability};
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = names->consumer;
-    manifest.api = 1;
     manifest.services.consumes.items = wants;
     manifest.services.consumes.count = 2;
     manifest.capabilities.consumes.items = capabilities;

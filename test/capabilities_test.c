@@ -64,7 +64,6 @@ static weivel_handle register_capabilities(weivel_core *core, const char *id, co
                                            const char *const *consumes) {
     weivel_manifest manifest = WEIVEL_INIT(weivel_manifest);
     manifest.import_name = id;
-    manifest.api = 1;
     manifest.capabilities.provides.items = provides;
     manifest.capabilities.provides.count = count_of(provides, MOST_IDS);
     manifest.capabilities.consumes.items = consumes;

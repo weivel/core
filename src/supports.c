@@ -32,7 +32,17 @@ static weivel_status refuse_shape(weivel_support *answer, const weivel_manifest 
     return WEIVEL_STATUS_OK;
 }
 
-static weivel_status decide(const weivel_core *core, const weivel_manifest *manifest, weivel_support *answer) {
+/** Reads the caller's offers into `own`; false when they cannot be read. */
+static bool read_offers(const weivel_offers *callers, weivel_offers *own) {
+    if (weivel_sized_size(callers) < WEIVEL_OFFERS_FIRST_SIZE) {
+        return false;
+    }
+    weivel_sized_read(own, sizeof *own, callers);
+    return weivel_contracts_readable(&own->contracts);
+}
+
+static weivel_status decide(const weivel_core *core, const weivel_manifest *manifest, const weivel_offers *offers,
+                            weivel_support *answer) {
     weivel_owned_manifest owned;
     weivel_manifest_problem problem;
     weivel_status status = weivel_manifest_copy(manifest, &owned, &problem);
@@ -42,15 +52,16 @@ static weivel_status decide(const weivel_core *core, const weivel_manifest *mani
         return status;
     }
     if (status == WEIVEL_STATUS_OK) {
-        status = weivel_compatibility_decide(&core->host, &owned.value, answer);
+        status = weivel_compatibility_decide(&core->host, &owned.value, offers, answer);
         weivel_manifest_free(&owned);
     }
     return status;
 }
 
-static weivel_status answer_supports(weivel_core *core, const weivel_manifest *manifest, weivel_support *callers) {
+static weivel_status answer_supports(weivel_core *core, const weivel_manifest *manifest, const weivel_offers *offers,
+                                     weivel_support *callers) {
     weivel_support answer = empty_answer();
-    weivel_status status = decide(core, manifest, &answer);
+    weivel_status status = decide(core, manifest, offers, &answer);
     if (status != WEIVEL_STATUS_OK) {
         free(answer.storage);
         return status;
@@ -59,8 +70,9 @@ static weivel_status answer_supports(weivel_core *core, const weivel_manifest *m
     return WEIVEL_STATUS_OK;
 }
 
-weivel_status weivel_supports(weivel_core *core, const weivel_manifest *manifest, weivel_support *answer,
-                              uint32_t *pending_events) {
+weivel_status weivel_supports(weivel_core *core, const weivel_manifest *manifest, const weivel_offers *offers,
+                              weivel_support *answer, uint32_t *pending_events) {
+    weivel_offers own_offers;
     if (core == NULL) {
         return WEIVEL_STATUS_MALFORMED;
     }
@@ -77,8 +89,13 @@ weivel_status weivel_supports(weivel_core *core, const weivel_manifest *manifest
         status = weivel_core_refuse_malformed(
             core, "weivel_supports was given no manifest, or one whose size is too small",
             "pass a weivel_manifest initialised with WEIVEL_INIT(weivel_manifest)");
+    } else if (offers != NULL && !read_offers(offers, &own_offers)) {
+        status = weivel_core_refuse_malformed(
+            core, "weivel_supports was given offers it cannot read",
+            "pass a weivel_offers initialised with WEIVEL_INIT(weivel_offers), each contract with an id listed once and "
+            "a revision from 1");
     } else {
-        status = answer_supports(core, manifest, answer);
+        status = answer_supports(core, manifest, offers == NULL ? NULL : &own_offers, answer);
     }
     weivel_core_end_call(core, pending_events);
     weivel_mutex_unlock(core->mutex);
