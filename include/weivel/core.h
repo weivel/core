@@ -777,8 +777,9 @@ typedef struct weivel_support {
  * Each contract of the manifest is looked for in `offers`, and one offered at its revision or a later one is met. One
  * the plugin provides itself is not compared. One it only wishes for, an optional service or a capability it consumes,
  * is a shortfall when it is not met. Any other refuses the plugin, but for a needed service that is absent: that one
- * refuses only when `offers` is `complete` or offers a later contract of the same name, `x.2` where `x` is needed. A
- * manifest that names no contract is refused, since nothing says what it was built for.
+ * refuses only when `offers` is `complete`, since another plugin may still bring it. Where a later contract of the name
+ * is offered, `x.2` where `x` is needed, a refusal says so. A manifest that names no contract is refused, since nothing
+ * says what it was built for.
  *
  * @param manifest read only during the call. Required.
  * @param offers read only during the call; NULL compares no contract.

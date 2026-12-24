@@ -222,9 +222,8 @@ static weivel_status refuse_absent(weivel_support *answer, const weivel_manifest
 }
 
 /** Whether `needed`, not met by the revision `offered`, refuses the plugin rather than being left out or to the plan. */
-static bool refuses(const weivel_offers *offers, const char *id, contract_need need, uint32_t offered) {
-    return need == NEED_ALWAYS ||
-           (need == NEED_SERVICE && (offered != 0 || offers->complete != 0 || later_offered(offers, id) != NULL));
+static bool refuses(const weivel_offers *offers, contract_need need, uint32_t offered) {
+    return need == NEED_ALWAYS || (need == NEED_SERVICE && (offered != 0 || offers->complete != 0));
 }
 
 typedef struct shortfall_writer {
@@ -312,7 +311,7 @@ static weivel_status compare_contracts(const weivel_manifest *manifest, const we
         const weivel_contract *contract = &manifest->contracts.items[index];
         uint32_t offered = offered_revision(offers, contract->id);
         if (offered >= contract->revision ||
-            !refuses(offers, contract->id, need_of(manifest, contract->id), offered)) {
+            !refuses(offers, need_of(manifest, contract->id), offered)) {
             continue;
         }
         return offered != 0 ? refuse_older(answer, manifest, contract, offered)
