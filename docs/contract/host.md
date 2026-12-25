@@ -167,11 +167,14 @@ mistake, or as a missing symbol where the language tells that apart, undone as a
 4. for each contract the library answers itself, finds the function the text names, calls it once, and compares the
    `size` its table states with the one the text comes to on this platform. A table that is NULL or of another size
    refuses it, and so do two contracts whose functions answer one address;
-5. registers every service.
+5. finds the release symbol the declaration names and the symbol of each bytes function, in the declaration's order. One
+   that is missing refuses it;
+6. registers every service.
 
-The host keeps the set for as long as the library is loaded, and each table it binds through a description keeps it once
-more, so a table a consumer still holds is bound for as long as it is held, whatever the library's caller let go of. A
-library of bytes functions alone carries no text, and only step 5 is left of these.
+The set lives for as long as anything bound through one of its descriptions can be called, whatever the library's caller
+let go of: the host holds it until the library's binary closes, which no table a consumer still holds lets happen, or
+keeps it once more for each table it binds. A library of bytes functions alone carries no text, and steps 1 and 2 leave
+nothing but the opening, 3 and 4 nothing at all.
 
 **Nothing unwinds out of a library or into one.** An exception, a panic or a `longjmp` never crosses a call through a
 table or a bytes function, in either direction: a library answers what went wrong as a status, and ends the process where

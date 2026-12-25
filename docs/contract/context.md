@@ -1,4 +1,4 @@
-# `context`
+# Context
 
 What a plugin sees of the core, and the only way it reaches any of it. A context is built for a plugin no later than
 the host first opens it, and the plugin keeps that one context until it is forgotten, a quarantined plugin opened
