@@ -154,7 +154,7 @@ stands in a text the library carries, which the declaration names in `describedB
 its caller hands it, the standard's or another, since a host never requires the standard.
 
 **A library that carries a text is loaded in this order**, and a step that fails refuses the load as the caller's
-mistake, undone as a load that fails partway:
+mistake, or as a missing symbol where the language tells that apart, undone as a load that fails partway:
 
 1. opens the library, finds the function `describedBy` names, a `const char *f(void)`, and calls it. A symbol that is
    missing or answers NULL refuses it;
