@@ -148,10 +148,34 @@ Witnessed by `lifecycle/destroy-releases-a-plugin-whose-activate-is-in-flight`.
 
 **C libraries as host services.** The host loads a C library from a declaration value, read by the standard or built
 by the caller, and the library's path, which its caller hands it beside the declaration since a declaration names
-none. A declared function is of one of the two kinds the standard's `library.h` names, bytes
-(`WEIVEL_STANDARD_FUNCTION_BYTES`) or definition (`WEIVEL_STANDARD_FUNCTION_DEFINITION`), and the host registers each
-declared service under `WEIVEL_HOST`: a service of bytes functions as an object with one function per declared
-function, and a service that declares a definition as that definition.
+none. The host registers each declared service under `WEIVEL_HOST`: a service of bytes functions as an object with one
+function per declared function, and a service of a definition as that definition. What the library's definitions are
+stands in a text the library carries, which the declaration names in `describedBy`; the host reads it through a reader
+its caller hands it, the standard's or another, since a host never requires the standard.
+
+**A library that carries a text is loaded in this order**, and a step that fails refuses the load as the caller's
+mistake, undone as a load that fails partway:
+
+1. opens the library, finds the function `describedBy` names, a `const char *f(void)`, and calls it. A symbol that is
+   missing or answers NULL refuses it;
+2. hands the text to the reader, which answers the text's contracts as a set that is kept and let go, or why it
+   refuses. A declaration that names a text is refused by a host that was handed no reader;
+3. holds the text against the declaration: the contracts whose table a function of the library answers are its
+   services of definitions, those that plugins provide its `contracts`, and those made at run time its `madeAtRunTime`,
+   each at the same revision. One that is missing on either side, stands in another list or states another revision
+   refuses it;
+4. for each contract the library answers itself, finds the function the text names, calls it once, and compares the
+   `size` its table states with the one the text comes to on this platform. A table that is NULL or of another size
+   refuses it, and so do two contracts whose functions answer one address;
+5. registers every service.
+
+The host keeps the set for as long as the library is loaded, and each table it binds through a description keeps it once
+more, so a table a consumer still holds is bound for as long as it is held, whatever the library's caller let go of. A
+library of bytes functions alone carries no text, and only step 5 is left of these.
+
+**Nothing unwinds out of a library or into one.** An exception, a panic or a `longjmp` never crosses a call through a
+table or a bytes function, in either direction: a library answers what went wrong as a status, and ends the process where
+it cannot. A host cannot catch what crosses, since each language unwinds its own way.
 
 - A bytes function's input crosses for the length of the call only: memory the language can lend without holding off
   its collector is lent, and memory the collector may move is copied once.
@@ -162,17 +186,13 @@ function, and a service that declares a definition as that definition.
   calling the release symbol then. Never more than one copy.
 - A bytes function's status other than 0 answers a failure carrying the status and the body as bytes, the body read
   as UTF-8 text only where it is well-formed UTF-8.
-- A definition is a symbol `const void *f(void)` answering a static struct of function pointers that begins with its
-  `uint32_t size` and lives until the library is unloaded. Its layout, its operations and their memory rules are the
-  library's, published in its own header, and the host never reads past `size`. A service that declares a definition
-  declares it as its one function, with no context facts, and a library whose services are all definitions needs no
-  release symbol, since each definition carries its own release.
-- At load the host resolves a definition's symbol, calls it once and registers the pointer it answered as the
-  service's object, with `weivel_register_service_awaiting_releases`: in C the pointer itself, and in any other
+- A definition is a static struct of function pointers that begins with its `uint32_t size`, answered by a symbol
+  `const void *f(void)` and living until the library is unloaded. Its layout and its operations are in the library's
+  text, and the host never reads past `size`. A library whose services are all definitions needs no release symbol, since
+  each definition carries its own release.
+- The host registers the very pointer the symbol answered as the service's object, with `weivel_register_service_awaiting_releases`: in C the pointer itself, and in any other
   language an object carrying that native address. It adds no wrapper, count or copy, so a consumer's call through a
-  definition is a plain native call. A definition that answers NULL, or a struct whose `size` is below
-  `2 * sizeof(void *)` (the `size` and one pointer under the platform's alignment: 8 on 32-bit, 16 on 64-bit),
-  refuses the load as the caller's mistake, undone as a load that fails partway.
+  definition is a plain native call.
 - Unloading unregisters every service of the library at once. A call made after it through a bytes object a consumer
   still holds is refused. A definition is called directly, so no call to it can be refused: its unregistration
   revokes every holding of it, each holder told by a `WEIVEL_EVENT_REVOKED`, and the core keeps each holding until it
@@ -189,9 +209,8 @@ function, and a service that declares a definition as that definition.
   ends last; or at the host's free, since the destroy ends every registration without that event. A language whose
   memory is collected, and so has no free, closes it once its destroy has destroyed the core. Any address a definition
   answered is invalid from then on.
-- A declaration states the revision of every service and of every contract it publishes, and a description carries the
-  revision its header states. A load whose two revisions differ, or that states none, is refused as the caller's
-  mistake, since one of the two would be told to plugins and the other be true.
+- The declaration states every contract and its revision a second time so that both can be read before the library is
+  run. A load where the two differ is refused, since one would be told to plugins and the other be true.
 - An implementation of a capability is checked against the contract published for it. It must offer every operation
   answering a status that lies within the first shape of the contract's definition. One appended later may be missing,
   since the implementation may have been built before it was added, and a consumer asks whether it is offered.
@@ -201,14 +220,11 @@ function, and a service that declares a definition as that definition.
   appears twice in the declaration or is already registered under the host, by another live library, a plugin or the
   host itself, because a registration under `WEIVEL_HOST` replaces one. The host's own registration of an id a live
   library declares is refused the same way.
-- There are two function kinds and no third: the value 1 is retired, and a declaration naming any other kind, or a
-  definition beside another function of its service, is refused by the standard's reader before the layer sees it.
-  A definition reads no context facts, since its struct carries its own context, so the reader refuses a `context`
-  on one too. A declaration the caller builds itself that names another kind, sets a definition beside another
-  function, or gives a definition context facts other than none is refused by the host as the caller's mistake,
-  answered to the caller and not reported as a defect of the layer.
-- The host may use the standard's published declaration types, the layout of a declaration and its kind constants,
-  but it never loads or calls the standard's binary.
+- A declared function is of one kind, bytes (`WEIVEL_STANDARD_FUNCTION_BYTES`), and a service without one is a
+  definition's. A declaration the caller builds itself that names another kind is refused by the host as the caller's
+  mistake, answered to the caller and not reported as a defect of the layer.
+- The host may use the standard's published types, the layout of a declaration, of a set of contracts and of a
+  description, but it never loads or calls the standard's binary but through the reader its caller handed it.
 
 **It may not** read a file, a manifest format or the environment on its own account; those are the standard's
 defaults, or the caller's. A default path to a binary inside the language's own package, as a TypeScript package
