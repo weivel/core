@@ -1,6 +1,6 @@
 # `program`
 
-A host program in the language: it runs any C library serving the standard's `weivel.host` (`host.h`), from a
+A host program in the language: it runs any library serving the standard's `weivel.host` (`host.h`), from a
 command line and as a function, and gives each plugin what the standard's `weivel.scope` answers for it.
 
 - It carries out `host.h` and nothing more: every decision of a run is the host library's answer, and the program

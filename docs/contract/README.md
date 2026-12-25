@@ -4,11 +4,11 @@ The contract a language implementation follows. A language implementation wraps 
 - [core.md](core.md) - `core`: loads the core's binary and owns the one wrapper every call goes through, its deadline check, drain, refusals and lock
 - [handles.md](handles.md) - `handles`: the table from the core's handles to the language's objects, holdings included
 - [timer.md](timer.md) - `timer`: arms the core's next deadline on the language's own timer, and the vectors that witness it
-- [context.md](context.md) - `context`: what a plugin sees of the core, from services and capabilities to events, log and manifest
-- [host.md](host.md) - `host`: registration, a plugin's entry, activation, release, destroy, and C libraries as host services
+- [context.md](context.md) - Context: what a plugin sees of the core, from services and capabilities to events, log and manifest
+- [host.md](host.md) - `host`: registration, a plugin's entry, activation, release, destroy, and libraries as host services
 - [standard.md](standard.md) - `standard` (optional): the language's access to the standard's defaults
 - [conformance.md](conformance.md) - `conformance`: the driver for the layer suite
 - [benchmarks.md](benchmarks.md) - `benchmarks`: the language's half of the platform's benchmarks and the gates it holds
-- [program.md](program.md) - `program`: a host program that runs any C library serving the standard's `weivel.host`
+- [program.md](program.md) - `program`: a host program that runs any library serving the standard's `weivel.host`
 - [bundle.md](bundle.md) - `bundle` (optional): the packer of plugin entries and the host program, for bundled source
 - [testing.md](testing.md) - `testing` (optional): helpers for the tests of a program that hosts plugins

@@ -9,7 +9,7 @@ Calling it is a native call in the language, with no crossing into the core, no 
 The proof is identity, in every language: pointer equality in C, reference identity elsewhere. The benchmarks gate
 it (see [`benchmarks`](benchmarks.md)).
 
-**No JSON crosses a C boundary.** The layer hands the core structures and reads structures back, and a C library's
+**No JSON crosses a C boundary.** The layer hands the core structures and reads structures back, and a library's
 functions take bytes. A JSON document enters C only through the standard's readers, which a host may never call.
 
 **Nothing assumes a handle's object lives in the caller's language.** A handle is an integer the core issued. The

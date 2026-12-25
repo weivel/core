@@ -4,5 +4,5 @@ The repo root of the core: one CMake project in C11 with no compiler extensions 
 - [CMakeLists.txt](../../CMakeLists.txt) - the project: the three library targets over one source list, the strict warnings, and the tests when the core is built on its own
 - [include/](include/) - the public include root, holding the one header of the ABI
 - [src/](src/) - the implementation: one file per area of decision, and the containers and seams they stand on
-- [test/](test/) - the core's tests, the neutral library `echo` and the struct layout printer a language's tests use
+- [test/](test/) - the core's tests and the struct layout printer a language's tests use
 <!-- end generated -->
