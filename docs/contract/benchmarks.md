@@ -6,7 +6,7 @@ The language's half of the platform's benchmarks, gating CI.
   and no repository sets its own.
 - The same-language gate, in every language, is the identity check: the service a consumer resolves is the provider's
   own object. The timing reported beside it is judged only against the noise bounds.
-- The ratio gates hold the control call through the wrapper, and a C library's function called through the object the
+- The ratio gates hold the control call through the wrapper, and a library's function called through the object the
   host registers for it, each over the same call made without the layer: through the bare binding in a language that
   crosses a foreign function interface, and in C through the bare table of the core's functions and the platform's
   loader.

@@ -127,7 +127,7 @@ Witnessed by `lifecycle/a-release-deactivates-then-releases-then-forgets`.
    each is answered `released`;
 2. dispatches every event those releases queued and runs every deferred step they left to completion, each release's
    forget included, so no listener, deferred step or core call is left to run once the core is gone;
-3. unloads every C library it loaded; an unload that fails is reported to the error sink and the rest still unload;
+3. unloads every library it loaded; an unload that fails is reported to the error sink and the rest still unload;
 4. disarms the timer and destroys the core, whatever the steps before it reported.
 
 A destroy called inside a dispatch cannot dispatch the events ahead of it, because the dispatcher is never
@@ -146,7 +146,7 @@ that free; a language whose memory is collected frees it when the last reference
 
 Witnessed by `lifecycle/destroy-releases-a-plugin-whose-activate-is-in-flight`.
 
-**C libraries as host services.** The host loads a C library from a declaration value, read by the standard or built
+**Libraries as host services.** The host loads a library from a declaration value, read by the standard or built
 by the caller, and the library's path, which its caller hands it beside the declaration since a declaration names
 none. The host registers each declared service under `WEIVEL_HOST`: a service of bytes functions as an object with one
 function per declared function, and a service of a definition as that definition. What the library's definitions are
