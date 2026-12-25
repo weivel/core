@@ -171,9 +171,9 @@ mistake, or as a missing symbol where the language tells that apart, undone as a
    that is missing refuses it;
 6. registers every service.
 
-The set lives for as long as anything bound through one of its descriptions can be called, whatever the library's caller
-let go of: the host holds it until the library's binary closes, which no table a consumer still holds lets happen, or
-keeps it once more for each table it binds. A library of bytes functions alone carries no text, and steps 1 and 2 leave
+A library's contracts are valid until its host closes the library, and nothing hands them out beyond that. The host holds
+the set until the binary closes, which no table a consumer still holds lets happen, whatever the library's caller let go
+of; once it is closed, a call through anything bound to it is refused, and so is asking for one of its descriptions. A library of bytes functions alone carries no text, and steps 1 and 2 leave
 nothing but the opening, 3 and 4 nothing at all.
 
 **Nothing unwinds out of a library or into one.** An exception, a panic or a `longjmp` never crosses a call through a
