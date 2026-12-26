@@ -20,5 +20,11 @@ command line and as a function, and gives each plugin what the standard's `weive
   already. A service a plugin provides but does not list in its manifest counts for nobody. A plugin the core refuses
   is told as REFUSED with the core's detail and is never activated, and a service withheld for an earlier revision is
   a line in the log.
+- The command line's process ends within a bounded time, however its run was asked to end or came to its end: a clock
+  independent of every thread a plugin can hold counts from the stop request, or from the moment the run left its plan,
+  and goes on past `stop` until the process is gone. The bound is one number, `--end-within <milliseconds>` before the
+  host library, from 1 to 2147483647 and 15000 by default, the same in every language. At the bound the program says on
+  standard error what has not ended, writes out what its streams hold and ends the process, with the run's code when
+  `stop` answered and a failing one when it had not, or when only killing the process could end it. A run embedded in another program's process never ends that process.
 - Every language ships it, and the kit's `host/` layer vectors bind each one.
 - It may not decide an order, a mode, an exit code or a plugin's services of its own.
