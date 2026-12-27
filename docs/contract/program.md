@@ -24,9 +24,12 @@ command line and as a function, and gives each plugin what the standard's `weive
   independent of every thread a plugin can hold counts from the stop request, during an activation and an action too, or
   from the moment the run left its plan, and goes on past `stop` until the process is gone. The bound is one number,
   `--end-within <milliseconds>` before the host library, from 1 to 2147483647 and 15000 by default, the same in every
-  language; a program whose actions run on for long after a request passes a longer one. At the bound the program says
-  on standard error what has not ended, naming the plugin being activated or released or the action, writes out what its
-  streams hold and ends the process, with the run's code when `stop` answered by then and a failing one when it had not.
+  language; a program whose actions run on for long after a request passes a longer one. No word that begins with `--`
+  is taken for the host library, so `--end-within=<milliseconds>` is refused and runs nothing. At the bound the program
+  says on standard error what has not ended: the plugin being activated or released, the action, the imports that have
+  not settled, the calls other programs made into this one, or the closing of the calls between programs. It then writes
+  out what its streams hold and ends the process, with the run's code when `stop` answered by then and a failing one
+  when it had not.
   That line and those streams are given a second, which no language lengthens: the process ends as soon as they are
   written, or when the second is over, so the line may be missing where nobody reads, where the machine gives the
   process no turn, or where whoever started the program handed it a pipe that is full and set not to wait
