@@ -85,7 +85,13 @@ typedef enum weivel_status {
      */
     WEIVEL_STATUS_REFUSED = 3,
     /** Memory ran out; nothing changed. */
-    WEIVEL_STATUS_OUT_OF_MEMORY = 4
+    WEIVEL_STATUS_OUT_OF_MEMORY = 4,
+    /**
+     * Whether the call was carried out cannot be known: it had begun to leave for another program and no usable answer
+     * came back. A repeat may do its work twice, where one after REFUSED cannot. No refusal says more. The core's own
+     * calls never answer it.
+     */
+    WEIVEL_STATUS_OUTCOME_UNKNOWN = 5
 } weivel_status;
 
 /**
