@@ -27,9 +27,9 @@ command line and as a function, and gives each plugin what the standard's `weive
   language; a program whose actions run on for long after a request passes a longer one. No word that begins with `--`
   is taken for the host library, so `--end-within=<milliseconds>` is refused and runs nothing. At the bound the program
   says on standard error what has not ended: the plugin being activated or released, the action, the imports that have
-  not settled, the calls other programs made into this one, or the closing of the calls between programs. It then writes
-  out what its streams hold and ends the process, with the run's code when `stop` answered by then and a failing one
-  when it had not.
+  not been connected or have not settled, the calls other programs made into this one, or the closing of the calls
+  between programs. It then writes out what its streams hold and ends the process, with the run's code when `stop`
+  answered by then and a failing one when it had not.
   That line and those streams are given a second, which no language lengthens: the process ends as soon as they are
   written, or when the second is over, so the line may be missing where nobody reads, where the machine gives the
   process no turn, or where whoever started the program handed it a pipe that is full and set not to wait
