@@ -27,7 +27,9 @@ command line and as a function, and gives each plugin what the standard's `weive
   language; a program whose actions run on for long after a request passes a longer one. At the bound the program says
   on standard error what has not ended, naming the plugin being activated or released or the action, writes out what its
   streams hold and ends the process, with the run's code when `stop` answered by then and a failing one when it had not.
-  A run embedded in another program's process never ends that process.
+  That line and those streams are given a second, which no language lengthens: the process ends as soon as they are
+  written, or when the second is over, so the line may be missing where nobody reads or the machine gives the process no
+  turn. A run embedded in another program's process never ends that process.
 - A stop request that arrives once the run has ended, while something still holds the process, ends it at once in the
   same way. A further request before that changes nothing.
 - On Windows two hangs of a library are out of reach. Once `main` returned, the system ends every other thread, the
