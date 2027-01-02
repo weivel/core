@@ -1,0 +1,120 @@
+{
+  "jobs": {
+    "change": {
+      "on": {
+        "push": [
+          "any"
+        ],
+        "pull": true,
+        "manual": true
+      },
+      "does": "check"
+    },
+    "test": {
+      "on": {
+        "push": [
+          "any"
+        ],
+        "pull": true,
+        "manual": true
+      },
+      "needs": [
+        "change"
+      ],
+      "systems": [
+        "linux-x64",
+        "windows-x64",
+        "macos-arm64"
+      ],
+      "minutes": 60,
+      "siblings": true,
+      "tools": {
+        "cmake": "4.4.4"
+      },
+      "run": [
+        [
+          "cmake",
+          "-S",
+          ".",
+          "-B",
+          "build"
+        ],
+        [
+          "cmake",
+          "--build",
+          "build",
+          "--config",
+          "Debug"
+        ],
+        [
+          "ctest",
+          "--test-dir",
+          "build",
+          "--output-on-failure",
+          "-C",
+          "Debug"
+        ]
+      ]
+    },
+    "sanitizers": {
+      "on": {
+        "push": [
+          "any"
+        ],
+        "pull": true,
+        "manual": true
+      },
+      "needs": [
+        "change"
+      ],
+      "systems": [
+        "linux-x64"
+      ],
+      "minutes": 60,
+      "siblings": true,
+      "tools": {
+        "cmake": "4.4.4"
+      },
+      "run": [
+        [
+          "cmake",
+          "-S",
+          ".",
+          "-B",
+          "build",
+          "-DCMAKE_BUILD_TYPE=Debug",
+          "-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+          "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined",
+          "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined"
+        ],
+        [
+          "cmake",
+          "--build",
+          "build",
+          "--config",
+          "Debug"
+        ],
+        [
+          "ctest",
+          "--test-dir",
+          "build",
+          "--output-on-failure",
+          "-C",
+          "Debug"
+        ]
+      ]
+    },
+    "neutral": {
+      "on": {
+        "push": [
+          "any"
+        ],
+        "pull": true,
+        "manual": true
+      },
+      "history": true,
+      "login": "read",
+      "use": "neutral"
+    }
+  }
+}
